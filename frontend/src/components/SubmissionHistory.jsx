@@ -1,578 +1,155 @@
-
 import { useState, useEffect } from 'react';
 import axiosClient from '../utils/axiosClient';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Alert } from "@/components/ui/alert";
-import { Spinner } from "@/components/ui/spinner";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { 
-  Code2, 
-  Clock, 
-  MemoryStick, 
-  CheckCircle2, 
-  XCircle, 
-  AlertTriangle, 
-  Calendar,
-  Cpu,
-  FileCode,
-  Terminal,
-  FileX2,
-  Eye,
-  Copy,
-  Check,
-  Download,
-  RefreshCw
+import {
+  Code2, Clock, MemoryStick, CheckCircle2, XCircle,
+  AlertTriangle, RefreshCw, Eye, Copy, Check, Download,
+  X, Loader2, FileCode, Terminal
 } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const SubmissionHistory = ({ problemId, refreshTrigger }) => {
+const STATUS_MAP = {
+  accepted: { color: '#22c55e', bg: 'rgba(34,197,94,0.1)', icon: CheckCircle2, label: 'Accepted' },
+  wrong: { color: '#ef4444', bg: 'rgba(239,68,68,0.1)', icon: XCircle, label: 'Wrong Answer' },
+  error: { color: '#f59e0b', bg: 'rgba(245,158,11,0.1)', icon: AlertTriangle, label: 'Error' },
+  pending: { color: '#6366f1', bg: 'rgba(99,102,241,0.1)', icon: Clock, label: 'Pending' },
+};
+
+const SubmissionHistory = ({ problemId }) => {
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [selectedSubmission, setSelectedSubmission] = useState(null);
+  const [selected, setSelected] = useState(null);
   const [copied, setCopied] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const fetchSubmissions = async () => {
     try {
       setLoading(true);
-      setIsRefreshing(true);
-      const response = await axiosClient.get(`/problem/submittedProblem/${problemId}`);
-      // Sort submissions by date, newest first
-      const sortedSubmissions = response.data.sort((a, b) => 
-        new Date(b.createdAt) - new Date(a.createdAt)
-      );
-      setSubmissions(sortedSubmissions);
-      setError(null);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to fetch submission history');
-      console.error('Fetch submissions error:', err);
-    } finally {
-      setLoading(false);
-      setIsRefreshing(false);
-    }
+      const { data } = await axiosClient.get(`/problem/submittedProblem/${problemId}`);
+      setSubmissions((data || []).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+    } catch { setSubmissions([]); }
+    finally { setLoading(false); }
   };
 
-  useEffect(() => {
-    fetchSubmissions();
-  }, [problemId, refreshTrigger]);
+  useEffect(() => { fetchSubmissions(); }, [problemId]);
 
-  const getStatusColor = (status) => {
-    const statusLower = status?.toLowerCase() || '';
-    switch (statusLower) {
-      case 'accepted': return 'text-emerald-400 bg-emerald-900/20 border-emerald-800/50';
-      case 'wrong answer':
-      case 'wrong': return 'text-rose-400 bg-rose-900/20 border-rose-800/50';
-      case 'error':
-      case 'runtime error':
-      case 'compilation error': return 'text-amber-400 bg-amber-900/20 border-amber-800/50';
-      case 'pending':
-      case 'in progress': return 'text-blue-400 bg-blue-900/20 border-blue-800/50';
-      case 'time limit exceeded': return 'text-purple-400 bg-purple-900/20 border-purple-800/50';
-      case 'memory limit exceeded': return 'text-cyan-400 bg-cyan-900/20 border-cyan-800/50';
-      default: return 'text-slate-400 bg-slate-800/30 border-slate-700';
-    }
+  const copyCode = (code) => {
+    navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
-  const getStatusIcon = (status) => {
-    const statusLower = status?.toLowerCase() || '';
-    switch (statusLower) {
-      case 'accepted': return <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />;
-      case 'wrong answer':
-      case 'wrong': return <XCircle className="h-3.5 w-3.5 mr-1.5" />;
-      case 'error':
-      case 'runtime error':
-      case 'compilation error': return <AlertTriangle className="h-3.5 w-3.5 mr-1.5" />;
-      default: return <Clock className="h-3.5 w-3.5 mr-1.5" />;
-    }
+  const downloadCode = (code, lang) => {
+    const ext = lang === 'c++' ? 'cpp' : lang === 'javascript' ? 'js' : 'java';
+    const blob = new Blob([code], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `solution.${ext}`;
+    a.click(); URL.revokeObjectURL(url);
   };
 
-  const formatRuntime = (runtime) => {
-    if (!runtime && runtime !== 0) return 'N/A';
-    
-    // Handle string like "0.23399999999918.2799s"
-    if (typeof runtime === 'string') {
-      // Remove any trailing 's' and clean up the format
-      const cleaned = runtime.replace(/[^\d.]/g, '');
-      const numbers = cleaned.split('.').filter(n => n);
-      
-      if (numbers.length >= 2) {
-        // If we have something like "0.233999999999" and "2799"
-        const firstPart = parseFloat(`${numbers[0]}.${numbers[1].slice(0, 6)}`);
-        return `${firstPart.toFixed(3)} s`;
-      }
-      
-      const num = parseFloat(cleaned);
-      if (!isNaN(num)) {
-        return `${num.toFixed(3)} s`;
-      }
-    }
-    
-    // Handle number input
-    const num = parseFloat(runtime);
-    if (isNaN(num)) return 'N/A';
-    
-    if (num < 0.001) {
-      return `${(num * 1000).toFixed(0)} ms`;
-    }
-    return `${num.toFixed(3)} s`;
+  const formatTime = (d) => {
+    const diff = Date.now() - new Date(d).getTime();
+    if (diff < 60000) return 'Just now';
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+    return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
 
-  const formatMemory = (memory) => {
-    if (!memory && memory !== 0) return 'N/A';
-    const num = parseFloat(memory);
-    if (isNaN(num)) return 'N/A';
-    
-    if (num < 1024) return `${Math.round(num)} kB`;
-    if (num < 1024 * 1024) return `${(num / 1024).toFixed(2)} MB`;
-    return `${(num / (1024 * 1024)).toFixed(2)} GB`;
-  };
+  if (loading) return (
+    <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-[#6366f1]" /></div>
+  );
 
-  const formatDate = (dateString) => {
-    if (!dateString) return 'N/A';
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now - date;
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
-    
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,
-    });
-  };
-
-  const copyCode = async () => {
-    if (selectedSubmission?.code) {
-      await navigator.clipboard.writeText(selectedSubmission.code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
-  const downloadCode = () => {
-    if (selectedSubmission?.code) {
-      const blob = new Blob([selectedSubmission.code], { type: 'text/plain' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `submission-${selectedSubmission._id}.${getFileExtension(selectedSubmission.language)}`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-  };
-
-  const getFileExtension = (language) => {
-    const map = {
-      'javascript': 'js',
-      'python': 'py',
-      'java': 'java',
-      'cpp': 'cpp',
-      'c': 'c',
-      'typescript': 'ts',
-      'go': 'go',
-      'rust': 'rs',
-      'php': 'php',
-      'ruby': 'rb',
-    };
-    return map[language?.toLowerCase()] || 'txt';
-  };
-
-  if (loading && !isRefreshing) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16">
-        <div className="relative mb-4">
-          <div className="absolute -inset-4 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full blur-xl opacity-20" />
-          <Spinner className="h-12 w-12 text-blue-400 relative z-10" />
-        </div>
-        <p className="text-slate-400">Loading submission history...</p>
-      </div>
-    );
-  }
+  if (submissions.length === 0) return (
+    <div className="text-center py-12">
+      <Terminal className="w-10 h-10 text-[#555566] mx-auto mb-3" />
+      <p className="text-sm text-[#8888a0]">No submissions yet</p>
+      <p className="text-xs text-[#555566] mt-1">Submit your solution to see history here.</p>
+    </div>
+  );
 
   return (
-    <div className="space-y-6">
-      {/* Header Card */}
-      <Card className="bg-slate-900/50 border-slate-800/50 backdrop-blur-sm">
-        <CardContent className="p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30">
-                <FileCode className="h-5 w-5 text-blue-400" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-white">Submission History</h3>
-                <p className="text-sm text-slate-400">Track your previous attempts and solutions</p>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-3">
-              <Badge className="bg-gradient-to-r from-blue-500/20 to-purple-500/20 text-blue-300 border-blue-800">
-                <Terminal className="h-3 w-3 mr-1" />
-                {submissions.length} Submission{submissions.length !== 1 ? 's' : ''}
-              </Badge>
-              
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={fetchSubmissions}
-                      disabled={isRefreshing}
-                      className="border-slate-700 hover:bg-slate-800 cursor-pointer"
-                    >
-                      <RefreshCw className={`h-3.5 w-3.5 bg-emerald-300 ${isRefreshing ? 'animate-spin' : ''}`} />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent className="bg-slate-800/90 text-slate-300 border border-slate-700 z-10 ">
-                    <p >Refresh submissions</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+    <div className="space-y-3 font-inter">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs text-[#555566]">{submissions.length} submissions</span>
+        <button onClick={fetchSubmissions} className="flex items-center gap-1 text-xs text-[#6366f1] hover:text-[#8b5cf6] transition-colors">
+          <RefreshCw size={12} /> Refresh
+        </button>
+      </div>
 
-      {/* Error Alert */}
-      {error && (
-        <Alert className="bg-gradient-to-r from-rose-900/30 to-red-900/30 border-rose-800/50">
-          <AlertTriangle className="h-5 w-5 text-rose-400" />
-          <div>
-            <h4 className="font-semibold text-rose-300">Error Loading Submissions</h4>
-            <p className="text-rose-400 text-sm mt-1">{error}</p>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={fetchSubmissions}
-              className="mt-3 border-rose-700 text-rose-400 hover:bg-rose-900/30"
-            >
-              Try Again
-            </Button>
-          </div>
-        </Alert>
-      )}
-
-      {/* Submissions Table */}
-      {submissions.length === 0 && !loading ? (
-        <Card className="bg-slate-900/50 border-slate-800/50">
-          <CardContent className="py-16 text-center">
-            <div className="inline-flex p-4 bg-slate-800/50 rounded-full mb-4">
-              <FileX2 className="h-12 w-12 text-slate-500" />
+      {/* Rows */}
+      {submissions.map(sub => {
+        const st = STATUS_MAP[sub.status] || STATUS_MAP.pending;
+        const Icon = st.icon;
+        return (
+          <div key={sub._id}
+            className="flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all hover:bg-white/[0.03]"
+            style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.06)' }}
+            onClick={() => setSelected(sub)}
+          >
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: st.bg }}>
+              <Icon size={14} style={{ color: st.color }} />
             </div>
-            <h3 className="text-lg font-semibold text-white mb-2">No submissions found</h3>
-            <p className="text-slate-400 mb-4">
-              Submit your solution to see it appear here
-            </p>
-            <Button 
-              variant="outline"
-              onClick={fetchSubmissions}
-              className="border-slate-700"
-            >
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Refresh
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className="bg-slate-900/50 border-slate-800/50 overflow-hidden">
-          <CardHeader className="border-b border-slate-800/50">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border border-emerald-500/30">
-                  <Code2 className="h-5 w-5 text-emerald-400" />
-                </div>
-                <div>
-                  <CardTitle className="text-white">Your Submissions</CardTitle>
-                  <CardDescription className="text-slate-400">
-                    Recent attempts and performance metrics
-                  </CardDescription>
-                </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold" style={{ color: st.color }}>{st.label}</span>
+                <span className="text-[10px] text-[#555566]">{sub.language}</span>
               </div>
-              <Badge variant="outline" className="border-slate-700 text-slate-300">
-                {submissions.length} total
-              </Badge>
+              <div className="flex items-center gap-3 mt-0.5 text-[10px] text-[#555566]">
+                <span>{sub.testCasesPassed}/{sub.testCasesTotal} passed</span>
+                {sub.runtime > 0 && <span>{sub.runtime.toFixed(3)}s</span>}
+                {sub.memory > 0 && <span>{sub.memory}KB</span>}
+              </div>
             </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-b border-slate-800/50 hover:bg-transparent">
-                    <TableHead className="text-slate-400 font-semibold py-4 w-16">#</TableHead>
-                    <TableHead className="text-slate-400 font-semibold py-4">Status</TableHead>
-                    <TableHead className="text-slate-400 font-semibold py-4">Language</TableHead>
-                    <TableHead className="text-slate-400 font-semibold py-4">Runtime</TableHead>
-                    <TableHead className="text-slate-400 font-semibold py-4">Memory</TableHead>
-                    <TableHead className="text-slate-400 font-semibold py-4">Test Cases</TableHead>
-                    <TableHead className="text-slate-400 font-semibold py-4">Submitted</TableHead>
-                    <TableHead className="text-slate-400 font-semibold py-4 text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {submissions.map((sub, index) => (
-                    <TableRow 
-                      key={sub._id} 
-                      className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors"
-                    >
-                      <TableCell className="py-4 font-mono text-slate-400">
-                        {index + 1}
-                      </TableCell>
-                      <TableCell className="py-4">
-                        <Badge 
-                          className={`${getStatusColor(sub.status)} font-medium flex items-center w-fit px-3 py-1`}
-                        >
-                          {getStatusIcon(sub.status)}
-                          <span className="truncate max-w-[120px]">
-                            {sub.status || 'Pending'}
-                          </span>
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="py-4">
-                        <Badge 
-                          variant="outline" 
-                          className="border-slate-700 text-slate-300 bg-slate-800/30"
-                        >
-                          {sub.language || 'Unknown'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="py-4">
-                        <div className="flex items-center gap-2">
-                          <Clock className="h-4 w-4 text-slate-500" />
-                          <span className="font-mono text-slate-300">
-                            {formatRuntime(sub.runtime)}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-4">
-                        <div className="flex items-center gap-2">
-                          <MemoryStick className="h-4 w-4 text-slate-500" />
-                          <span className="font-mono text-slate-300">
-                            {formatMemory(sub.memory)}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-4">
-                        <div className="flex items-center gap-2">
-                          <Cpu className="h-4 w-4 text-slate-500" />
-                          <span className="font-mono text-slate-300">
-                            {sub.testCasesPassed || 0}/{sub.testCasesTotal || 0}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-4">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4 text-slate-500" />
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span className="text-sm text-slate-400 cursor-help">
-                                  {formatDate(sub.createdAt)}
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>{new Date(sub.createdAt).toLocaleString()}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-4 text-right">
-                        <Button 
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setSelectedSubmission(sub)}
-                          className="text-slate-400 hover:text-blue-400 hover:bg-blue-500/10"
-                        >
-                          <Eye className="h-4 w-4" />
-                          <span className="ml-2">View</span>
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+            <span className="text-[10px] text-[#555566] shrink-0">{formatTime(sub.createdAt)}</span>
+          </div>
+        );
+      })}
+
+      {/* Detail Modal */}
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }} onClick={() => setSelected(null)}>
+          <div className="glass rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden" style={{ background: '#121218' }} onClick={e => e.stopPropagation()}>
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+              <div className="flex items-center gap-2.5">
+                {(() => { const st = STATUS_MAP[selected.status] || STATUS_MAP.pending; return (
+                  <span className="text-sm font-bold" style={{ color: st.color }}>{st.label}</span>
+                ); })()}
+                <span className="text-xs text-[#555566]">{selected.language}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={() => copyCode(selected.code)} className="p-2 rounded-lg text-[#8888a0] hover:text-[#f0f0f5] transition-colors" style={{ background: 'rgba(255,255,255,0.04)' }}>
+                  {copied ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
+                </button>
+                <button onClick={() => downloadCode(selected.code, selected.language)} className="p-2 rounded-lg text-[#8888a0] hover:text-[#f0f0f5] transition-colors" style={{ background: 'rgba(255,255,255,0.04)' }}>
+                  <Download size={14} />
+                </button>
+                <button onClick={() => setSelected(null)} className="p-2 rounded-lg text-[#8888a0] hover:text-[#f0f0f5] transition-colors">
+                  <X size={14} />
+                </button>
+              </div>
             </div>
-            
-            {isRefreshing && (
-              <div className="p-4 text-center border-t border-slate-800/50">
-                <Spinner className="h-4 w-4 inline mr-2" />
-                <span className="text-sm text-slate-400">Refreshing...</span>
+
+            {/* Metrics */}
+            <div className="flex gap-4 px-4 py-3 text-xs" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+              <span className="text-[#8888a0]">Tests: <strong className="text-[#f0f0f5]">{selected.testCasesPassed}/{selected.testCasesTotal}</strong></span>
+              {selected.runtime > 0 && <span className="text-[#8888a0]">Runtime: <strong className="text-[#22c55e]">{selected.runtime.toFixed(3)}s</strong></span>}
+              {selected.memory > 0 && <span className="text-[#8888a0]">Memory: <strong className="text-[#f0f0f5]">{selected.memory}KB</strong></span>}
+              <span className="text-[#555566] ml-auto">{formatTime(selected.createdAt)}</span>
+            </div>
+
+            {/* Code */}
+            <div className="overflow-auto max-h-[60vh]">
+              <pre className="p-4 text-xs font-jetbrains text-[#c8c8d0] leading-5 whitespace-pre-wrap" style={{ background: 'rgba(255,255,255,0.01)' }}>
+                <code>{selected.code}</code>
+              </pre>
+            </div>
+
+            {/* Error */}
+            {selected.errorMessage && (
+              <div className="px-4 py-3" style={{ borderTop: '1px solid rgba(255,255,255,0.06)', background: 'rgba(239,68,68,0.05)' }}>
+                <span className="text-xs font-semibold text-red-400 block mb-1">Error</span>
+                <pre className="text-xs font-jetbrains text-red-300 whitespace-pre-wrap">{selected.errorMessage}</pre>
               </div>
             )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Submission Details Modal */}
-      {selectedSubmission && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-slate-900/95 backdrop-blur-xl border border-slate-800/50 rounded-xl w-full max-w-6xl max-h-[90vh] overflow-hidden shadow-2xl shadow-blue-500/10">
-            {/* Modal Header */}
-            <div className="border-b border-slate-800/50 p-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border border-emerald-500/30">
-                    <FileCode className="h-5 w-5 text-emerald-400" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-white">Submission Details</h3>
-                    <p className="text-sm text-slate-400">
-                      {selectedSubmission.language} • {new Date(selectedSubmission.createdAt).toLocaleString()}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={copyCode}
-                          className="text-slate-400 hover:text-white hover:bg-slate-800"
-                        >
-                          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>{copied ? 'Copied!' : 'Copy code'}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                  
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={downloadCode}
-                          className="text-slate-400 hover:text-white hover:bg-slate-800"
-                        >
-                          <Download className="h-4 w-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Download code</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                  
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSelectedSubmission(null)}
-                    className="text-slate-400 hover:text-white hover:bg-slate-800"
-                  >
-                    Close
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            <div className="overflow-y-auto max-h-[calc(90vh-140px)]">
-              {/* Stats */}
-              <div className="p-6 border-b border-slate-800/50">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <Card className="bg-slate-800/30 border-slate-800/50">
-                    <CardContent className="p-4">
-                      <div className="text-center">
-                        <p className="text-sm text-slate-400 mb-1">Status</p>
-                        <Badge className={`${getStatusColor(selectedSubmission.status)} font-medium`}>
-                          {getStatusIcon(selectedSubmission.status)}
-                          {selectedSubmission.status || 'Pending'}
-                        </Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-slate-800/30 border-slate-800/50">
-                    <CardContent className="p-4">
-                      <div className="text-center">
-                        <p className="text-sm text-slate-400 mb-1">Runtime</p>
-                        <p className="text-lg font-bold text-emerald-400">
-                          {formatRuntime(selectedSubmission.runtime)}
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-slate-800/30 border-slate-800/50">
-                    <CardContent className="p-4">
-                      <div className="text-center">
-                        <p className="text-sm text-slate-400 mb-1">Memory</p>
-                        <p className="text-lg font-bold text-blue-400">
-                          {formatMemory(selectedSubmission.memory)}
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-slate-800/30 border-slate-800/50">
-                    <CardContent className="p-4">
-                      <div className="text-center">
-                        <p className="text-sm text-slate-400 mb-1">Test Cases</p>
-                        <p className="text-lg font-bold text-amber-400">
-                          {selectedSubmission.testCasesPassed || 0}/{selectedSubmission.testCasesTotal || 0}
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-
-                {/* Error Message */}
-                {selectedSubmission.errorMessage && (
-                  <Alert className="mt-4 bg-gradient-to-r from-rose-900/30 to-red-900/30 border-rose-800/50">
-                    <AlertTriangle className="h-5 w-5 text-rose-400" />
-                    <div>
-                      <h4 className="font-semibold text-rose-300">Error Message</h4>
-                      <p className="text-rose-400 text-sm mt-1 font-mono">
-                        {selectedSubmission.errorMessage}
-                      </p>
-                    </div>
-                  </Alert>
-                )}
-              </div>
-
-              {/* Code View */}
-              <div className="p-6">
-                <div className="mb-4 flex items-center justify-between">
-                  <h4 className="font-semibold text-white">Source Code</h4>
-                  <Badge variant="outline" className="border-slate-700 text-slate-300">
-                    {selectedSubmission.language}
-                  </Badge>
-                </div>
-                <div className="bg-slate-900/50 border border-slate-800 rounded-xl overflow-hidden">
-                  <pre className="p-6 overflow-x-auto text-sm text-slate-200">
-                    <code>{selectedSubmission.code || 'No code available'}</code>
-                  </pre>
-                </div>
-              </div>
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-6 border-t border-slate-800/50 bg-slate-900/30 flex justify-between items-center">
-              <div className="text-sm text-slate-400">
-                Submission ID: {selectedSubmission._id}
-              </div>
-              <Button 
-                onClick={() => setSelectedSubmission(null)}
-                className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white"
-              >
-                Close Details
-              </Button>
-            </div>
           </div>
         </div>
       )}

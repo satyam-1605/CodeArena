@@ -5,8 +5,13 @@ const getLanguageById= (lang)=>{
 
     const language={
         "c++":54,
+        "c":50,
         "java":62,
-        "javascript":63
+        "javascript":63,
+        "python":71,
+        "go":60,
+        "rust":73,
+        "typescript":74
     }
 
     return language[lang.toLowerCase()];

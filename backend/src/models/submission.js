@@ -19,7 +19,7 @@ const submissionSchema = new Schema({
   language: {
     type: String,
     required: true,
-    enum: ['javascript', 'c++', 'java'] 
+    enum: ['javascript', 'c++', 'c', 'java', 'python', 'go', 'rust', 'typescript']
   },
   status: {
     type: String,

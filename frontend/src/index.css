@@ -50,21 +50,69 @@
   border-color: hsl(var(--color-border));
 }
 
-html, body {
-  background-color: hsl(var(--color-background));
+/* Landing page utilities */
+.font-inter { font-family: 'Inter', system-ui, sans-serif; }
+.font-jetbrains { font-family: 'JetBrains Mono', monospace; }
+
+.glass {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #3b82f6, #6366f1, #8b5cf6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+  animation: shimmer 3s infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+html {
+  background-color: #0a0a0f;
   color: hsl(var(--color-foreground));
   margin: 0;
   padding: 0;
-  width: 100%;
-  height: 100%;
   overflow-x: hidden;
-  overflow-y: scroll !important;
-  scrollbar-gutter: stable;
+  scroll-behavior: auto;
+}
+
+body {
+  background-color: #0a0a0f;
+  color: hsl(var(--color-foreground));
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
 }
 
 #root {
   min-height: 100vh;
-  width: 100%;
 }
 
 /* Hide browser-native password reveal/clear icons so only our custom eye shows */

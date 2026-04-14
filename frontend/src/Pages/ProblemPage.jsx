@@ -1,1011 +1,311 @@
-
 import { useState, useEffect, useRef } from 'react';
-import { useForm } from 'react-hook-form';
 import Editor from '@monaco-editor/react';
 import { useParams } from 'react-router';
-import axiosClient from "../utils/axiosClient"
-import SubmissionHistory from "../components/SubmissionHistory"
+import axiosClient from "../utils/axiosClient";
+import SubmissionHistory from "../components/SubmissionHistory";
 import ChatAi from '../components/ChatAi';
 import Editorial from '../components/Editorial';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Spinner } from "@/components/ui/spinner";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import {  Tag,
-  CheckCircle2, 
-  XCircle, 
-  Play, 
-  Send, 
-  Code2, 
-  FileText, 
-  BookOpen,
-  MessageSquare,
-  Clock,
-  Cpu,
-  MemoryStick,
-  ChevronRight,
-  Terminal,
-  BarChart3,
-  Zap,
-  Sparkles,
-  ChevronDown,
-  Search,
-  Filter,
-  Eye,
-  CheckCircle,
-  Target,
-  TrendingUp,
-  Cloud,
-  Shield,
-  Lightbulb,
-  Brain,
-  Cpu as Chip,
-  Globe,
-  Users,
-  Rocket,
-  Award,
-  Flag,
-  Star,
-  Target as TargetIcon,
-  GitBranch,
-  Puzzle
+import {
+  FileText, BookOpen, Code2, BarChart3, Brain, Terminal,
+  Play, Send, CheckCircle2, XCircle, Clock, MemoryStick,
+  Zap, Tag, Lightbulb, Loader2
 } from 'lucide-react';
 
-const langMap = {
-  cpp: 'C++',
-  java: 'Java',
-  javascript: 'JavaScript'
+const langMap = { cpp: 'C++', c: 'C', java: 'Java', javascript: 'JavaScript', python: 'Python', go: 'Go', rust: 'Rust', typescript: 'TypeScript' };
+
+const defaultStarters = {
+  cpp: '// Write your C++ solution here\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    \n    return 0;\n}',
+  c: '// Write your C solution here\n#include <stdio.h>\n\nint main() {\n    \n    return 0;\n}',
+  java: '// Write your Java solution here\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        \n    }\n}',
+  javascript: '// Write your JavaScript solution here\n',
+  python: '# Write your Python solution here\n',
+  go: '// Write your Go solution here\npackage main\n\nimport "fmt"\n\nfunc main() {\n    \n}',
+  rust: '// Write your Rust solution here\nuse std::io;\n\nfn main() {\n    \n}',
+  typescript: '// Write your TypeScript solution here\n'
 };
+const DIFF_COLORS = {
+  easy: { text: '#22c55e', bg: 'rgba(34,197,94,0.1)', border: 'rgba(34,197,94,0.2)' },
+  medium: { text: '#f59e0b', bg: 'rgba(245,158,11,0.1)', border: 'rgba(245,158,11,0.2)' },
+  hard: { text: '#ef4444', bg: 'rgba(239,68,68,0.1)', border: 'rgba(239,68,68,0.2)' }
+};
+
+const TabBtn = ({ active, onClick, icon: Icon, label, accent = '#6366f1' }) => (
+  <button onClick={onClick}
+    className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200 whitespace-nowrap"
+    style={active
+      ? { background: `${accent}18`, color: accent, border: `1px solid ${accent}30` }
+      : { color: '#8888a0', border: '1px solid transparent' }
+    }>
+    <Icon size={14} /> {label}
+  </button>
+);
 
 const ProblemPage = () => {
   const [problem, setProblem] = useState(null);
   const [selectedLanguage, setSelectedLanguage] = useState('javascript');
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pageLoading, setPageLoading] = useState(true);
   const [runResult, setRunResult] = useState(null);
   const [submitResult, setSubmitResult] = useState(null);
-  const [activeLeftTab, setActiveLeftTab] = useState('description');
-  const [activeRightTab, setActiveRightTab] = useState('code');
+  const [leftTab, setLeftTab] = useState('description');
+  const [rightTab, setRightTab] = useState('code');
   const editorRef = useRef(null);
-  let { problemId } = useParams();
-
-  const { handleSubmit } = useForm();
+  const { problemId } = useParams();
 
   useEffect(() => {
     const fetchProblem = async () => {
-      setLoading(true);
+      setPageLoading(true);
       try {
-        const response = await axiosClient.get(`/problem/problemById/${problemId}`);
-        const initialCode = response.data.startCode.find(sc => sc.language === langMap[selectedLanguage])?.initialCode || '';
-
-        setProblem(response.data);
-        setCode(initialCode);
-        setLoading(false);
-      } catch (error) {
-        console.error('Error fetching problem:', error);
-        setLoading(false);
-      }
+        const { data } = await axiosClient.get(`/problem/problemById/${problemId}`);
+        setProblem(data);
+        setCode(data.startCode?.find(sc => sc.language === langMap[selectedLanguage])?.initialCode || defaultStarters[selectedLanguage] || '');
+      } catch (e) { console.error(e); }
+      finally { setPageLoading(false); }
     };
-
     fetchProblem();
   }, [problemId]);
 
   useEffect(() => {
-    if (problem) {
-      const initialCode = problem.startCode.find(sc => sc.language === langMap[selectedLanguage])?.initialCode || '';
-      setCode(initialCode);
-    }
+    if (problem) setCode(problem.startCode?.find(sc => sc.language === langMap[selectedLanguage])?.initialCode || defaultStarters[selectedLanguage] || '');
   }, [selectedLanguage, problem]);
 
-  const handleEditorChange = (value) => {
-    setCode(value || '');
-  };
-
-  const handleEditorDidMount = (editor) => {
-    editorRef.current = editor;
-  };
-
-  const handleLanguageChange = (language) => {
-    setSelectedLanguage(language);
-  };
-
   const handleRun = async () => {
-    setLoading(true);
-    setRunResult(null);
-    
+    setLoading(true); setRunResult(null);
     try {
-      const response = await axiosClient.post(`/submission/run/${problemId}`, {
-        code,
-        language: selectedLanguage
-      });
-
-      setRunResult(response.data);
-      setLoading(false);
-      setActiveRightTab('testcase');
-    } catch (error) {
-      console.error('Error running code:', error);
-      setRunResult({
-        success: false,
-        error: 'Internal server error'
-      });
-      setLoading(false);
-      setActiveRightTab('testcase');
-    }
+      const { data } = await axiosClient.post(`/submission/run/${problemId}`, { code, language: selectedLanguage });
+      setRunResult(data); setRightTab('testcase');
+    } catch { setRunResult({ success: false, error: 'Execution failed' }); setRightTab('testcase'); }
+    finally { setLoading(false); }
   };
 
-  const handleSubmitCode = async () => {
-    setLoading(true);
-    setSubmitResult(null);
-    
+  const handleSubmit = async () => {
+    setLoading(true); setSubmitResult(null);
     try {
-      const response = await axiosClient.post(`/submission/submit/${problemId}`, {
-        code: code,
-        language: selectedLanguage
-      });
-
-      setSubmitResult(response.data);
-      setLoading(false);
-      setActiveRightTab('result');
-    } catch (error) {
-      console.error('Error submitting code:', error);
-      setSubmitResult(null);
-      setLoading(false);
-      setActiveRightTab('result');
-    }
+      const { data } = await axiosClient.post(`/submission/submit/${problemId}`, { code, language: selectedLanguage });
+      setSubmitResult(data); setRightTab('result');
+    } catch { setSubmitResult(null); setRightTab('result'); }
+    finally { setLoading(false); }
   };
 
-  const getLanguageForMonaco = (lang) => {
-    switch (lang) {
-      case 'javascript': return 'javascript';
-      case 'java': return 'java';
-      case 'cpp': return 'cpp';
-      default: return 'javascript';
-    }
-  };
+  const dc = DIFF_COLORS[problem?.difficulty] || DIFF_COLORS.easy;
 
-  const getDifficultyColor = (difficulty) => {
-    switch (difficulty?.toLowerCase()) {
-      case 'easy': return 'text-emerald-400 bg-emerald-900/30 border-emerald-800';
-      case 'medium': return 'text-amber-400 bg-amber-900/30 border-amber-800';
-      case 'hard': return 'text-rose-400 bg-rose-900/30 border-rose-800';
-      default: return 'text-slate-400 bg-slate-800/50 border-slate-700';
-    }
-  };
-
-  if (loading && !problem) {
+  if (pageLoading) {
     return (
-      <div className="min-h-screen bg-[#121212] relative overflow-hidden">
-        <div className="fixed inset-0 opacity-10 pointer-events-none">
-          <div className="absolute inset-0" style={{
-            backgroundImage: `linear-gradient(to right, rgba(120, 119, 198, 0.1) 1px, transparent 1px),
-                             linear-gradient(to bottom, rgba(120, 119, 198, 0.1) 1px, transparent 1px)`,
-            backgroundSize: '50px 50px'
-          }} />
-        </div>
-        
-        <div className="container mx-auto px-6 py-8 flex flex-col items-center justify-center min-h-screen">
-          <div className="relative">
-            <div className="absolute -inset-4 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full blur-xl opacity-20 animate-pulse" />
-            <Spinner className="h-16 w-16 text-blue-400 relative z-10" />
-          </div>
-          <p className="mt-6 text-slate-400 text-lg">Loading problem...</p>
+      <div className="min-h-screen flex items-center justify-center font-inter" style={{ background: '#0a0a0f' }}>
+        <div className="text-center">
+          <Loader2 className="w-10 h-10 animate-spin text-[#6366f1] mx-auto mb-3" />
+          <p className="text-[#8888a0]">Loading problem...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#121212] relative overflow-hidden">
-      {/* Animated Background */}
-      <div className="fixed inset-0 opacity-10 pointer-events-none">
-        <div className="absolute inset-0" style={{
-          backgroundImage: `linear-gradient(to right, rgba(120, 119, 198, 0.1) 1px, transparent 1px),
-                           linear-gradient(to bottom, rgba(120, 119, 198, 0.1) 1px, transparent 1px)`,
-          backgroundSize: '50px 50px'
-        }} />
-        <div className="absolute top-1/4 -left-10 w-72 h-72 bg-blue-500/5 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-1/4 -right-10 w-80 h-80 bg-purple-500/5 rounded-full blur-3xl animate-pulse delay-1000" />
-      </div>
+    <div className="min-h-screen font-inter" style={{ background: '#0a0a0f' }}>
+      <div className="flex flex-col lg:flex-row h-screen">
 
-      <div className="flex flex-col lg:flex-row min-h-screen relative z-10">
-        {/* Left Panel */}
-        <div className="lg:w-1/2 flex flex-col border-r border-slate-800/50 min-h-screen lg:min-h-0 lg:h-screen">
-          <div className="flex-1 flex flex-col min-h-0">
-            <Tabs value={activeLeftTab} onValueChange={setActiveLeftTab} className="flex-1 flex flex-col h-full min-h-0">
-              {/* Header */}
-              <div className="sticky top-0 z-30 bg-[#121212]/95 backdrop-blur-xl border-b border-slate-800/50 px-6 py-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 shadow-lg shadow-blue-500/20">
-                      <Puzzle className="h-6 w-6 text-white" />
-                    </div>
-                    <div>
-                      <h1 className="text-xl font-bold text-white">
-                        {problem?.title || 'Problem Details'}
-                      </h1>
-                      <p className="text-sm text-slate-400">
-                        Solve coding challenges
-                      </p>
-                    </div>
-                  </div>
-                  {problem && (
-                    <Badge className={getDifficultyColor(problem.difficulty) + " font-medium"}>
-                      {problem.difficulty?.charAt(0).toUpperCase() + problem.difficulty?.slice(1) || 'N/A'}
-                    </Badge>
-                  )}
-                </div>
+        {/* ── LEFT PANEL ── */}
+        <div className="lg:w-1/2 flex flex-col h-screen" style={{ borderRight: '1px solid rgba(255,255,255,0.06)' }}>
+          {/* Header */}
+          <div className="px-5 py-4 flex items-center justify-between shrink-0" style={{ background: 'rgba(10,10,15,0.9)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <div className="min-w-0">
+              <h1 className="text-lg font-bold text-[#f0f0f5] truncate">{problem?.title || 'Problem'}</h1>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-bold capitalize" style={{ background: dc.bg, color: dc.text, border: `1px solid ${dc.border}` }}>
+                  {problem?.difficulty}
+                </span>
+                <span className="text-[10px] text-[#555566] capitalize">{problem?.tags}</span>
               </div>
+            </div>
+          </div>
 
-              {/* Tabs Navigation */}
-              <div className="border-b border-slate-800/50 px-6 bg-[#121212]/80">
-                <TabsList className="w-full justify-start bg-transparent p-0 h-12 gap-1">
-                  <TabsTrigger 
-                    value="description" 
-                    className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500/20 data-[state=active]:to-purple-500/20 data-[state=active]:text-white data-[state=active]:border data-[state=active]:border-blue-500/30 px-4 py-2 rounded-lg border border-transparent hover:bg-slate-800/50 transition-all text-slate-300"
-                  >
-                    <FileText size={16} />
-                    Description
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="editorial" 
-                    className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500/20 data-[state=active]:to-purple-500/20 data-[state=active]:text-white data-[state=active]:border data-[state=active]:border-blue-500/30 px-4 py-2 rounded-lg border border-transparent hover:bg-slate-800/50 transition-all text-slate-300"
-                  >
-                    <BookOpen size={16} />
-                    Editorial
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="solutions" 
-                    className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500/20 data-[state=active]:to-purple-500/20 data-[state=active]:text-white data-[state=active]:border data-[state=active]:border-blue-500/30 px-4 py-2 rounded-lg border border-transparent hover:bg-slate-800/50 transition-all text-slate-300"
-                  >
-                    <Code2 size={16} />
-                    Solutions
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="submissions" 
-                    className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500/20 data-[state=active]:to-purple-500/20 data-[state=active]:text-white data-[state=active]:border data-[state=active]:border-blue-500/30 px-4 py-2 rounded-lg border border-transparent hover:bg-slate-800/50 transition-all text-slate-300"
-                  >
-                    <BarChart3 size={16} />
-                    Submissions
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="chatAI" 
-                    className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500/20 data-[state=active]:to-purple-500/20 data-[state=active]:text-white data-[state=active]:border data-[state=active]:border-blue-500/30 px-4 py-2 rounded-lg border border-transparent hover:bg-slate-800/50 transition-all text-slate-300"
-                  >
-                    <Brain size={16} />
-                    AI Assistant
-                  </TabsTrigger>
-                </TabsList>
-              </div>
+          {/* Left Tabs */}
+          <div className="flex gap-1 px-5 py-2 overflow-x-auto shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <TabBtn active={leftTab === 'description'} onClick={() => setLeftTab('description')} icon={FileText} label="Description" />
+            <TabBtn active={leftTab === 'editorial'} onClick={() => setLeftTab('editorial')} icon={BookOpen} label="Editorial" accent="#8b5cf6" />
+            <TabBtn active={leftTab === 'solutions'} onClick={() => setLeftTab('solutions')} icon={Code2} label="Solutions" accent="#22c55e" />
+            <TabBtn active={leftTab === 'submissions'} onClick={() => setLeftTab('submissions')} icon={BarChart3} label="Submissions" accent="#f59e0b" />
+            <TabBtn active={leftTab === 'chatAI'} onClick={() => setLeftTab('chatAI')} icon={Brain} label="AI" accent="#ec4899" />
+          </div>
 
-              {/* Content Area */}
-              <div className="flex-1 min-h-0 overflow-hidden relative"> 
-                <div className="absolute inset-0 overflow-y-auto p-6 scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent">
-                  {problem && (
-                    <>
-                      <TabsContent value="description" className="m-0 space-y-6">
-                        {/* Problem Description */}
-                        <Card className="bg-slate-900/50 border-slate-800/50 shadow-xl shadow-blue-500/5 backdrop-blur-sm">
-                          <CardHeader className="pb-4">
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30">
-                                <TargetIcon className="h-5 w-5 text-blue-400" />
-                              </div>
+          {/* Left Content */}
+          <div className="flex-1 overflow-y-auto p-5 space-y-5">
+            {problem && (
+              <>
+                {leftTab === 'description' && (
+                  <>
+                    {/* Description */}
+                    <Section icon={FileText} title="Problem Statement" color="#3b82f6">
+                      <div className="text-sm text-[#c8c8d0] leading-relaxed whitespace-pre-wrap">{problem.description}</div>
+                    </Section>
+
+                    {/* Tags */}
+                    {problem.tags && (
+                      <Section icon={Tag} title="Category" color="#f59e0b">
+                        <div className="flex flex-wrap gap-2">
+                          {problem.tags.split(',').map((t, i) => (
+                            <span key={i} className="px-2.5 py-1 rounded-lg text-xs font-medium text-[#8888a0]" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                              {t.trim()}
+                            </span>
+                          ))}
+                        </div>
+                      </Section>
+                    )}
+
+                    {/* Examples */}
+                    <Section icon={Lightbulb} title="Examples" color="#22c55e">
+                      <div className="space-y-4">
+                        {problem.visibleTestCases?.map((ex, i) => (
+                          <div key={i} className="rounded-xl p-4 space-y-3" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-semibold text-[#8888a0]">Example {i + 1}</span>
+                            </div>
+                            <CodeBlock label="Input" value={ex.input} />
+                            <CodeBlock label="Output" value={ex.output} />
+                            {ex.explanation && (
                               <div>
-                                <CardTitle className="text-white">Problem Statement</CardTitle>
-                                <CardDescription className="text-slate-400">
-                                  Understand the challenge requirements
-                                </CardDescription>
+                                <span className="text-[10px] uppercase tracking-wider text-[#555566] font-semibold">Explanation</span>
+                                <p className="text-sm text-[#8888a0] mt-1 leading-relaxed">{ex.explanation}</p>
                               </div>
-                            </div>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="text-slate-300 leading-relaxed space-y-4 prose prose-invert max-w-none">
-                              {problem.description}
-                            </div>
-                          </CardContent>
-                        </Card>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </Section>
+                  </>
+                )}
 
-                        {/* Tags */}
-                        <Card className="bg-slate-900/50 border-slate-800/50 shadow-xl shadow-blue-500/5 backdrop-blur-sm">
-                          <CardHeader className="pb-4">
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 rounded-lg bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/30">
-                                <Tag className="h-5 w-5 text-amber-400" />
-                              </div>
-                              <div>
-                                <CardTitle className="text-white">Categories</CardTitle>
-                                <CardDescription className="text-slate-400">
-                                  Problem tags and topics
-                                </CardDescription>
-                              </div>
-                            </div>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="flex flex-wrap gap-2">
-                              {problem.tags?.split(',').map((tag, index) => (
-                                <Badge 
-                                  key={index} 
-                                  variant="outline" 
-                                  className="border-slate-700 text-slate-300 bg-slate-800/30"
-                                >
-                                  {tag.trim()}
-                                </Badge>
-                              ))}
-                            </div>
-                          </CardContent>
-                        </Card>
+                {leftTab === 'editorial' && (
+                  <Section icon={BookOpen} title="Editorial" color="#8b5cf6">
+                    <Editorial secureUrl={problem.secureUrl} thumbnailUrl={problem.thumbnailUrl} duration={problem.duration} />
+                  </Section>
+                )}
 
-                        {/* Examples */}
-                        <Card className="bg-slate-900/50 border-slate-800/50 shadow-xl shadow-blue-500/5 backdrop-blur-sm">
-                          <CardHeader className="pb-4">
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border border-emerald-500/30">
-                                <Lightbulb className="h-5 w-5 text-emerald-400" />
-                              </div>
-                              <div>
-                                <CardTitle className="text-white">Examples</CardTitle>
-                                <CardDescription className="text-slate-400">
-                                  Test cases to understand the problem
-                                </CardDescription>
-                              </div>
+                {leftTab === 'solutions' && (
+                  <Section icon={Code2} title="Reference Solutions" color="#22c55e">
+                    {problem.referenceSolution?.length > 0 ? (
+                      <div className="space-y-4">
+                        {problem.referenceSolution.map((sol, i) => (
+                          <div key={i} className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.06)' }}>
+                            <div className="px-4 py-2.5 flex items-center justify-between" style={{ background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                              <span className="text-xs font-semibold text-[#8888a0]">{sol.language}</span>
+                              <span className="text-[10px] font-bold text-[#6366f1] uppercase tracking-wider">Reference</span>
                             </div>
-                          </CardHeader>
-                          <CardContent className="space-y-6">
-                            {problem.visibleTestCases?.map((example, index) => (
-                              <Card 
-                                key={index} 
-                                className="bg-slate-800/30 border-slate-800/50"
-                              >
-                                <CardHeader className="py-3">
-                                  <div className="flex items-center justify-between">
-                                    <CardTitle className="text-sm font-medium text-slate-300">
-                                      Example {index + 1}
-                                    </CardTitle>
-                                    <Badge variant="outline" className="border-blue-800 text-blue-300">
-                                      Sample
-                                    </Badge>
-                                  </div>
-                                </CardHeader>
-                                <CardContent className="space-y-4 pt-0">
-                                  <div>
-                                    <p className="text-xs text-slate-500 mb-2 font-medium">Input</p>
-                                    <div className="bg-slate-900/50 p-3 rounded-lg font-mono text-sm border border-slate-800 text-slate-200">
-                                      {example.input}
-                                    </div>
-                                  </div>
-                                  <div>
-                                    <p className="text-xs text-slate-500 mb-2 font-medium">Output</p>
-                                    <div className="bg-slate-900/50 p-3 rounded-lg font-mono text-sm border border-slate-800 text-slate-200">
-                                      {example.output}
-                                    </div>
-                                  </div>
-                                  {example.explanation && (
-                                    <div>
-                                      <p className="text-xs text-slate-500 mb-2 font-medium">Explanation</p>
-                                      <div className="bg-slate-900/30 p-4 rounded-lg text-sm border border-slate-800/50 text-slate-300">
-                                        <div className="flex items-center gap-2 mb-2">
-                                          <Zap size={14} className="text-amber-400" />
-                                          <span className="font-medium text-amber-300">Hint</span>
-                                        </div>
-                                        {example.explanation}
-                                      </div>
-                                    </div>
-                                  )}
-                                </CardContent>
-                              </Card>
-                            ))}
-                          </CardContent>
-                        </Card>
-                      </TabsContent>
+                            <pre className="p-4 text-xs font-jetbrains text-[#c8c8d0] overflow-x-auto leading-5" style={{ background: 'rgba(255,255,255,0.01)' }}>
+                              <code>{sol.completeCode}</code>
+                            </pre>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <EmptyState icon={Code2} text="Solutions available after solving the problem." />
+                    )}
+                  </Section>
+                )}
 
-                      <TabsContent value="editorial" className="m-0">
-                        <Card className="bg-slate-900/50 border-slate-800/50 shadow-xl shadow-blue-500/5 backdrop-blur-sm">
-                          <CardHeader className="pb-4">
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/30">
-                                <BookOpen size={20} className="text-purple-400" />
-                              </div>
-                              <div>
-                                <CardTitle className="text-white">Editorial</CardTitle>
-                                <CardDescription className="text-slate-400">
-                                  Detailed explanation and approach
-                                </CardDescription>
-                              </div>
-                            </div>
-                          </CardHeader>
-                          <CardContent>
-                            <Editorial 
-                              secureUrl={problem.secureUrl} 
-                              thumbnailUrl={problem.thumbnailUrl} 
-                              duration={problem.duration}
-                            />
-                          </CardContent>
-                        </Card>
-                      </TabsContent>
+                {leftTab === 'submissions' && (
+                  <SubmissionHistory problemId={problemId} />
+                )}
 
-                      <TabsContent value="solutions" className="m-0">
-                        <Card className="bg-slate-900/50 border-slate-800/50 shadow-xl shadow-blue-500/5 backdrop-blur-sm">
-                          <CardHeader className="pb-4">
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 rounded-lg bg-gradient-to-br from-green-500/20 to-emerald-500/20 border border-green-500/30">
-                                <Code2 size={20} className="text-green-400" />
-                              </div>
-                              <div>
-                                <CardTitle className="text-white">Solutions</CardTitle>
-                                <CardDescription className="text-slate-400">
-                                  Reference implementations
-                                </CardDescription>
-                              </div>
-                            </div>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="space-y-6">
-                              {problem.referenceSolution?.map((solution, index) => (
-                                <Card 
-                                  key={index} 
-                                  className="bg-slate-800/30 border-slate-800/50"
-                                >
-                                  <CardHeader className="py-3">
-                                    <div className="flex items-center justify-between">
-                                      <CardTitle className="text-sm font-medium text-slate-300">
-                                        {solution?.language} Solution
-                                      </CardTitle>
-                                      <Badge className="bg-blue-900/30 text-blue-300 border-blue-800">
-                                        Reference
-                                      </Badge>
-                                    </div>
-                                  </CardHeader>
-                                  <CardContent>
-                                    <div className="h-75 overflow-auto">
-                                      <pre className="bg-slate-900/50 p-4 rounded-lg text-sm font-mono overflow-x-auto border border-slate-800 text-slate-200">
-                                        <code>{solution?.completeCode}</code>
-                                      </pre>
-                                    </div>
-                                  </CardContent>
-                                </Card>
-                              )) || (
-                                <div className="text-center py-12">
-                                  <div className="inline-flex p-4 bg-slate-800/50 rounded-full mb-4">
-                                    <Code2 size={48} className="text-slate-500" />
-                                  </div>
-                                  <p className="text-slate-400 font-medium">Solutions will be available after you solve the problem.</p>
-                                </div>
-                              )}
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </TabsContent>
-
-                      <TabsContent value="submissions" className="m-0">
-                        <Card className="bg-slate-900/50 border-slate-800/50 shadow-xl shadow-blue-500/5 backdrop-blur-sm">
-                          <CardHeader className="pb-4">
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 rounded-lg bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/30">
-                                <BarChart3 size={20} className="text-amber-400" />
-                              </div>
-                              <div>
-                                <CardTitle className="text-white">My Submissions</CardTitle>
-                                <CardDescription className="text-slate-400">
-                                  History of your attempts
-                                </CardDescription>
-                              </div>
-                            </div>
-                          </CardHeader>
-                          <CardContent>
-                            <SubmissionHistory problemId={problemId} />
-                          </CardContent>
-                        </Card>
-                      </TabsContent>
-
-                      <TabsContent value="chatAI" className="m-0">
-                        <Card className="bg-slate-900/50 border-slate-800/50 shadow-xl shadow-blue-500/5 backdrop-blur-sm">
-                          <CardHeader className="pb-4">
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 rounded-lg bg-gradient-to-br from-rose-500/20 to-pink-500/20 border border-rose-500/30">
-                                <Brain size={20} className="text-rose-400" />
-                              </div>
-                              <div>
-                                <CardTitle className="text-white">AI Assistant</CardTitle>
-                                <CardDescription className="text-slate-400">
-                                  Get help and explanations
-                                </CardDescription>
-                              </div>
-                            </div>
-                          </CardHeader>
-                          <CardContent>
-                            <ChatAi problem={problem} />
-                          </CardContent>
-                        </Card>
-                      </TabsContent>
-                    </>
-                  )}
-                </div>
-              </div>
-            </Tabs>
+                {leftTab === 'chatAI' && (
+                  <ChatAi problem={problem} />
+                )}
+              </>
+            )}
           </div>
         </div>
 
-        {/* Right Panel */}
-        <div className="lg:w-1/2 flex flex-col border-l border-slate-800/50 min-h-screen lg:min-h-0 lg:h-screen">
+        {/* ── RIGHT PANEL ── */}
+        <div className="lg:w-1/2 flex flex-col h-screen">
+          {/* Header */}
+          <div className="px-5 py-4 flex items-center justify-between shrink-0" style={{ background: 'rgba(10,10,15,0.9)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <div>
+              <h2 className="text-lg font-bold text-[#f0f0f5]">Code Editor</h2>
+              <span className="text-xs text-[#555566]">Write and test your solution</span>
+            </div>
+            <span className="text-xs font-bold text-[#6366f1] px-2.5 py-1 rounded-md" style={{ background: 'rgba(99,102,241,0.12)' }}>
+              {langMap[selectedLanguage]}
+            </span>
+          </div>
+
+          {/* Right Tabs */}
+          <div className="flex gap-1 px-5 py-2 shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <TabBtn active={rightTab === 'code'} onClick={() => setRightTab('code')} icon={Code2} label="Code" accent="#22c55e" />
+            <TabBtn active={rightTab === 'testcase'} onClick={() => setRightTab('testcase')} icon={Terminal} label="Test Results" accent="#f59e0b" />
+            <TabBtn active={rightTab === 'result'} onClick={() => setRightTab('result')} icon={BarChart3} label="Result" />
+          </div>
+
+          {/* Right Content */}
           <div className="flex-1 flex flex-col min-h-0">
-            <Tabs value={activeRightTab} onValueChange={setActiveRightTab} className="flex-1 flex flex-col h-full min-h-0">
-              {/* Right Panel Header */}
-              <div className="sticky top-0 z-30 bg-[#121212]/95 backdrop-blur-xl border-b border-slate-800/50 px-6 py-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 shadow-lg shadow-emerald-500/20">
-                      <Terminal className="h-6 w-6 text-white" />
-                    </div>
-                    <div>
-                      <h1 className="text-xl font-bold text-white">Code Editor</h1>
-                      <p className="text-sm text-slate-400">
-                        Write and test your solution
-                      </p>
-                    </div>
-                  </div>
-                  <Badge className="bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 text-emerald-300 border-emerald-800">
-                    <Code2 className="h-3 w-3 mr-1" />
-                    {selectedLanguage === 'cpp' ? 'C++' : selectedLanguage === 'javascript' ? 'JavaScript' : 'Java'}
-                  </Badge>
+            {rightTab === 'code' && (
+              <div className="flex-1 flex flex-col min-h-0">
+                {/* Language Selector */}
+                <div className="flex items-center gap-2 p-3 shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                  {Object.entries(langMap).map(([key, label]) => (
+                    <button key={key} onClick={() => setSelectedLanguage(key)}
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
+                      style={selectedLanguage === key
+                        ? { background: 'linear-gradient(135deg, #22c55e, #06b6d4)', color: '#fff' }
+                        : { background: 'rgba(255,255,255,0.03)', color: '#8888a0', border: '1px solid rgba(255,255,255,0.06)' }
+                      }>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Monaco */}
+                <div className="flex-1 min-h-0">
+                  <Editor
+                    height="100%"
+                    language={({cpp:'cpp',c:'c',java:'java',javascript:'javascript',python:'python',go:'go',rust:'rust',typescript:'typescript'})[selectedLanguage] || selectedLanguage}
+                    value={code}
+                    onChange={(v) => setCode(v || '')}
+                    onMount={(editor) => { editorRef.current = editor; }}
+                    theme="vs-dark"
+                    options={{
+                      fontSize: 14, minimap: { enabled: false }, scrollBeyondLastLine: false,
+                      automaticLayout: true, tabSize: 2, wordWrap: 'on', padding: { top: 12 },
+                      lineNumbersMinChars: 3, renderLineHighlight: 'all', mouseWheelZoom: true
+                    }}
+                  />
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex items-center justify-end gap-3 p-4 shrink-0" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                  <button onClick={handleRun} disabled={loading}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-[#f0f0f5] transition-all hover:scale-[1.02] disabled:opacity-40"
+                    style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                    {loading ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />} Run
+                  </button>
+                  <button onClick={handleSubmit} disabled={loading}
+                    className="btn-shimmer flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white transition-all hover:scale-[1.02] shadow-lg shadow-green-500/20 disabled:opacity-40"
+                    style={{ background: 'linear-gradient(135deg, #22c55e, #06b6d4)' }}>
+                    {loading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} Submit
+                  </button>
                 </div>
               </div>
+            )}
 
-              {/* Tabs Navigation */}
-              <div className="border-b border-slate-800/50 px-6 bg-[#121212]/80">
-                <TabsList className="w-full justify-start bg-transparent p-0 h-12 gap-1">
-                  <TabsTrigger 
-                    value="code" 
-                    className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500/20 data-[state=active]:to-cyan-500/20 data-[state=active]:text-white data-[state=active]:border data-[state=active]:border-emerald-500/30 px-4 py-2 rounded-lg border border-transparent hover:bg-slate-800/50 transition-all text-slate-300"
-                  >
-                    <Code2 size={16} />
-                    Code
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="testcase" 
-                    className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500/20 data-[state=active]:to-orange-500/20 data-[state=active]:text-white data-[state=active]:border data-[state=active]:border-amber-500/30 px-4 py-2 rounded-lg border border-transparent hover:bg-slate-800/50 transition-all text-slate-300"
-                  >
-                    <Terminal size={16} />
-                    Test Results
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="result" 
-                    className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500/20 data-[state=active]:to-purple-500/20 data-[state=active]:text-white data-[state=active]:border data-[state=active]:border-blue-500/30 px-4 py-2 rounded-lg border border-transparent hover:bg-slate-800/50 transition-all text-slate-300"
-                  >
-                    <BarChart3 size={16} />
-                    Result
-                  </TabsTrigger>
-                </TabsList>
+            {rightTab === 'testcase' && (
+              <div className="flex-1 overflow-y-auto p-5">
+                {runResult ? (
+                  <ResultDisplay result={runResult} type="run" />
+                ) : (
+                  <EmptyState icon={Terminal} text="Run your code to see test results." sub="Click 'Run' to test with example test cases." />
+                )}
               </div>
+            )}
 
-              <div className="flex-1 flex flex-col min-h-0">
-                {/* Code Tab */}
-                <TabsContent value="code" className="flex-1 flex flex-col m-0 p-0 min-h-0">
-                  {/* Language Selector */}
-                  <div className="flex justify-between items-center p-4 border-b border-slate-800/50 bg-[#121212]/80">
-                    <div className="flex gap-2">
-                      {['javascript', 'java', 'cpp'].map((lang) => (
-                        <Button
-                          key={lang}
-                          variant={selectedLanguage === lang ? "secondary" : "ghost"}
-                          size="sm"
-                          onClick={() => handleLanguageChange(lang)}
-                          className={`gap-2 ${
-                            selectedLanguage === lang 
-                              ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-white border-0 shadow-lg shadow-emerald-500/25' 
-                              : 'hover:bg-slate-800/50 text-slate-300 border-slate-700'
-                          }`}
-                        >
-                          <Code2 size={14} />
-                          {lang === 'cpp' ? 'C++' : lang === 'javascript' ? 'JavaScript' : 'Java'}
-                        </Button>
-                      ))}
-                    </div>
-                    <div className="text-sm text-slate-400">
-                      Theme: <span className="text-emerald-300">VS Dark</span>
-                    </div>
-                  </div>
-
-                  {/* Monaco Editor */}
-                  <div className="flex-1 min-h-0">
-                    <Editor
-                      height="100%"
-                      language={getLanguageForMonaco(selectedLanguage)}
-                      value={code}
-                      onChange={handleEditorChange}
-                      onMount={handleEditorDidMount}
-                      theme="vs-dark"
-                      options={{
-                        fontSize: 14,
-                        minimap: { enabled: true },
-                        scrollBeyondLastLine: false,
-                        automaticLayout: true,
-                        tabSize: 2,
-                        insertSpaces: true,
-                        wordWrap: 'on',
-                        lineNumbers: 'on',
-                        glyphMargin: false,
-                        folding: true,
-                        lineDecorationsWidth: 10,
-                        lineNumbersMinChars: 3,
-                        renderLineHighlight: 'all',
-                        selectOnLineNumbers: true,
-                        roundedSelection: false,
-                        readOnly: false,
-                        cursorStyle: 'line',
-                        mouseWheelZoom: true,
-                        padding: { top: 16 },
-                      }}
-                    />
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="p-4 border-t border-slate-800/50 bg-[#121212]/80 flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      onClick={() => setActiveRightTab('testcase')}
-                      className="w-full sm:w-auto gap-2 hover:bg-slate-800/50 border-slate-700 text-slate-300 hover:text-white"
-                    >
-                      <Terminal size={16} />
-                      Open Console
-                    </Button>
-                    <div className="flex gap-3 w-full sm:w-auto">
-                      <Button
-                        variant="outline"
-                        size="lg"
-                        onClick={handleRun}
-                        disabled={loading}
-                        className="flex-1 sm:flex-none gap-2 bg-slate-800/50 hover:bg-slate-800 border-slate-700 text-slate-300"
-                      >
-                        {loading ? (
-                          <Spinner size="sm" />
-                        ) : (
-                          <>
-                            <Play size={16} />
-                            Run
-                          </>
-                        )}
-                      </Button>
-                      <Button
-                        size="lg"
-                        onClick={handleSubmitCode}
-                        disabled={loading}
-                        className="flex-1 sm:flex-none gap-2 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 text-white shadow-lg shadow-emerald-500/25"
-                      >
-                        {loading ? (
-                          <Spinner size="sm" />
-                        ) : (
-                          <>
-                            <Send size={16} />
-                            Submit
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-                </TabsContent>
-
-                {/* Test Results Tab */}
-                <TabsContent value="testcase" className="flex-1 m-0 min-h-0">
-                  <div className="h-full overflow-y-auto p-6 scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent">
-                    <div className="flex items-center gap-3 mb-6">
-                      <div className="p-2 rounded-lg bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/30">
-                        <Terminal size={20} className="text-amber-400" />
-                      </div>
-                      <div>
-                        <h3 className="text-xl font-semibold text-white">Test Results</h3>
-                        <p className="text-sm text-slate-400">Execution output and test case details</p>
-                      </div>
-                    </div>
-                    {runResult ? (
-                      <Alert className={`mb-6 ${runResult.success ? 'bg-gradient-to-r from-emerald-900/30 to-green-900/30 border-emerald-800/50' : 'bg-gradient-to-r from-rose-900/30 to-red-900/30 border-rose-800/50'} backdrop-blur-sm`}>
-                        <div className="w-full">
-                          {runResult.success ? (
-                            <>
-                              <div className="flex items-center gap-4 mb-6">
-                                <div className="w-14 h-14 bg-gradient-to-br from-emerald-500/20 to-green-500/20 rounded-full flex items-center justify-center border border-emerald-500/30">
-                                  <CheckCircle2 size={28} className="text-emerald-400" />
-                                </div>
-                                <div>
-                                  <AlertTitle className="text-2xl font-bold text-white">All test cases passed!</AlertTitle>
-                                  <AlertDescription className="text-slate-300">
-                                    Your code executed successfully against all test cases.
-                                  </AlertDescription>
-                                </div>
-                              </div>
-                              <AlertDescription>
-                                <div className="space-y-6">
-                                  <div className="flex gap-6 text-sm">
-                                    <Badge className="bg-slate-800/50 border-slate-700 text-slate-300 px-4 py-2">
-                                      <Clock size={14} className="mr-2" />
-                                      Runtime: <strong className="text-emerald-400 ml-1">{runResult.runtime} sec</strong>
-                                    </Badge>
-                                    <Badge className="bg-slate-800/50 border-slate-700 text-slate-300 px-4 py-2">
-                                      <MemoryStick size={14} className="mr-2" />
-                                      Memory: <strong className="text-slate-200 ml-1">{runResult.memory} KB</strong>
-                                    </Badge>
-                                  </div>
-                                  
-                                  <div className="space-y-4">
-                                    <h4 className="font-medium text-sm text-slate-300">Test Case Details:</h4>
-                                    {runResult.testCases?.map((tc, i) => (
-                                      <Card key={i} className="bg-slate-800/30 border-slate-800/50">
-                                        <CardHeader className="py-3">
-                                          <div className="flex items-center justify-between">
-                                            <span className="text-sm font-medium text-slate-300">Test Case {i + 1}</span>
-                                            <Badge className="bg-emerald-900/30 text-emerald-300 border-emerald-800">
-                                              <CheckCircle2 size={12} className="mr-1" />
-                                              Passed
-                                            </Badge>
-                                          </div>
-                                        </CardHeader>
-                                        <CardContent className="space-y-3 pt-0">
-                                          <div>
-                                            <p className="text-xs text-slate-500 mb-2">Input</p>
-                                            <code className="bg-slate-900/50 px-3 py-2 rounded text-sm font-mono block border border-slate-800 text-slate-200">
-                                              {tc.stdin}
-                                            </code>
-                                          </div>
-                                          <div>
-                                            <p className="text-xs text-slate-500 mb-2">Output</p>
-                                            <code className="bg-slate-900/50 px-3 py-2 rounded text-sm font-mono block border border-slate-800 text-slate-200">
-                                              {tc.stdout}
-                                            </code>
-                                          </div>
-                                        </CardContent>
-                                      </Card>
-                                    ))}
-                                  </div>
-                                </div>
-                              </AlertDescription>
-                            </>
-                          ) : (
-                            <>
-                              <div className="flex items-center gap-4 mb-6">
-                                <div className="w-14 h-14 bg-gradient-to-br from-rose-500/20 to-red-500/20 rounded-full flex items-center justify-center border border-rose-500/30">
-                                  <XCircle size={28} className="text-rose-400" />
-                                </div>
-                                <div>
-                                  <AlertTitle className="text-2xl font-bold text-white">Test Cases Failed</AlertTitle>
-                                  <AlertDescription className="text-slate-300">
-                                    Some test cases didn't pass.
-                                  </AlertDescription>
-                                </div>
-                              </div>
-                              <AlertDescription>
-                                <div className="space-y-6">
-                                  <div className="space-y-4">
-                                    {runResult.testCases?.map((tc, i) => (
-                                      <Card key={i} className="bg-slate-800/30 border-slate-800/50">
-                                        <CardHeader className="py-3">
-                                          <div className="flex items-center justify-between">
-                                            <span className="text-sm font-medium text-slate-300">Test Case {i + 1}</span>
-                                            <Badge className={
-                                              tc.status_id == 3 
-                                                ? 'bg-emerald-900/30 text-emerald-300 border-emerald-800'
-                                                : 'bg-rose-900/30 text-rose-300 border-rose-800'
-                                            }>
-                                              {tc.status_id == 3 ? (
-                                                <>
-                                                  <CheckCircle2 size={12} className="mr-1" />
-                                                  Passed
-                                                </>
-                                              ) : (
-                                                <>
-                                                  <XCircle size={12} className="mr-1" />
-                                                  Failed
-                                                </>
-                                              )}
-                                            </Badge>
-                                          </div>
-                                        </CardHeader>
-                                        <CardContent className="space-y-3 pt-0">
-                                          <div>
-                                            <p className="text-xs text-slate-500 mb-2">Input</p>
-                                            <code className="bg-slate-900/50 px-3 py-2 rounded text-sm font-mono block border border-slate-800 text-slate-200">
-                                              {tc.stdin}
-                                            </code>
-                                          </div>
-                                          <div>
-                                            <p className="text-xs text-slate-500 mb-2">Expected</p>
-                                            <code className="bg-emerald-900/20 px-3 py-2 rounded text-sm font-mono block border border-emerald-800/30 text-emerald-300">
-                                              {tc.expected_output}
-                                            </code>
-                                          </div>
-                                          <div>
-                                            <p className="text-xs text-slate-500 mb-2">Your Output</p>
-                                            <code className="bg-rose-900/20 px-3 py-2 rounded text-sm font-mono block border border-rose-800/30 text-rose-300">
-                                              {tc.stdout}
-                                            </code>
-                                          </div>
-                                        </CardContent>
-                                      </Card>
-                                    ))}
-                                  </div>
-                                </div>
-                              </AlertDescription>
-                            </>
-                          )}
-                        </div>
-                      </Alert>
-                    ) : (
-                      <div className="text-center py-16">
-                        <div className="inline-flex p-4 bg-slate-800/50 rounded-full mb-4">
-                          <Terminal size={48} className="text-slate-500" />
-                        </div>
-                        <p className="text-slate-400 font-medium mb-2">Run your code to see test results here</p>
-                        <p className="text-sm text-slate-500">Click "Run" to test your code with the example test cases</p>
-                      </div>
-                    )}
-                  </div>
-                </TabsContent>
-
-                {/* Result Tab */}
-                <TabsContent value="result" className="flex-1 m-0 min-h-0">
-                  <div className="h-full overflow-y-auto p-6 scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent">
-                    <div className="flex items-center gap-3 mb-6">
-                      <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30">
-                        <BarChart3 size={20} className="text-blue-400" />
-                      </div>
-                      <div>
-                        <h3 className="text-xl font-semibold text-white">Submission Result</h3>
-                        <p className="text-sm text-slate-400">Final evaluation and performance metrics</p>
-                      </div>
-                    </div>
-                    {submitResult ? (
-                      <Alert className={`mb-6 ${submitResult.accepted ? 'bg-gradient-to-r from-emerald-900/30 to-green-900/30 border-emerald-800/50' : 'bg-gradient-to-r from-rose-900/30 to-red-900/30 border-rose-800/50'} backdrop-blur-sm`}>
-                        <div className="w-full">
-                          {submitResult.accepted ? (
-                            <>
-                              <div className="flex items-center gap-4 mb-8">
-                                <div className="w-16 h-16 bg-gradient-to-br from-emerald-500/20 to-green-500/20 rounded-full flex items-center justify-center border border-emerald-500/30">
-                                  <CheckCircle2 size={32} className="text-emerald-400" />
-                                </div>
-                                <div>
-                                  <AlertTitle className="text-3xl font-bold text-white">Accepted!</AlertTitle>
-                                  <AlertDescription className="text-slate-300">
-                                    Your solution passed all test cases
-                                  </AlertDescription>
-                                </div>
-                              </div>
-                              
-                              <div className="space-y-6">
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                  <Card className="bg-slate-800/30 border-slate-800/50">
-                                    <CardContent className="pt-6">
-                                      <div className="text-center">
-                                        <p className="text-sm text-slate-400 mb-2">Test Cases</p>
-                                        <p className="text-3xl font-bold text-white">
-                                          {submitResult.passedTestCases}/{submitResult.totalTestCases}
-                                        </p>
-                                      </div>
-                                    </CardContent>
-                                  </Card>
-                                  <Card className="bg-slate-800/30 border-slate-800/50">
-                                    <CardContent className="pt-6">
-                                      <div className="text-center">
-                                        <p className="text-sm text-slate-400 mb-2 flex items-center justify-center gap-1">
-                                          <Clock size={14} />
-                                          Runtime
-                                        </p>
-                                        <p className="text-3xl font-bold text-emerald-400">
-                                          {submitResult.runtime} sec
-                                        </p>
-                                      </div>
-                                    </CardContent>
-                                  </Card>
-                                  <Card className="bg-slate-800/30 border-slate-800/50">
-                                    <CardContent className="pt-6">
-                                      <div className="text-center">
-                                        <p className="text-sm text-slate-400 mb-2 flex items-center justify-center gap-1">
-                                          <MemoryStick size={14} />
-                                          Memory
-                                        </p>
-                                        <p className="text-3xl font-bold text-slate-200">
-                                          {submitResult.memory} KB
-                                        </p>
-                                      </div>
-                                    </CardContent>
-                                  </Card>
-                                </div>
-                                
-                                <Card className="bg-gradient-to-r from-emerald-500/10 to-green-500/10 border-emerald-800/20">
-                                  <CardContent className="pt-6">
-                                    <div className="text-center">
-                                      <p className="text-sm text-emerald-300 mb-3 font-medium">
-                                        🎉 Congratulations! You've solved this problem.
-                                      </p>
-                                      <div className="flex gap-3 justify-center">
-                                        <Button 
-                                          variant="outline" 
-                                          size="sm" 
-                                          onClick={() => setActiveLeftTab('solutions')}
-                                          className="hover:bg-slate-800/50 border-slate-700 text-slate-300"
-                                        >
-                                          View Solutions
-                                        </Button>
-                                        <Button 
-                                          variant="outline" 
-                                          size="sm" 
-                                          onClick={() => setActiveLeftTab('editorial')}
-                                          className="hover:bg-slate-800/50 border-slate-700 text-slate-300"
-                                        >
-                                          Read Editorial
-                                        </Button>
-                                      </div>
-                                    </div>
-                                  </CardContent>
-                                </Card>
-                              </div>
-                            </>
-                          ) : (
-                            <>
-                              <div className="flex items-center gap-4 mb-8">
-                                <div className="w-16 h-16 bg-gradient-to-br from-rose-500/20 to-red-500/20 rounded-full flex items-center justify-center border border-rose-500/30">
-                                  <XCircle size={32} className="text-rose-400" />
-                                </div>
-                                <div>
-                                  <AlertTitle className="text-3xl font-bold text-white">Submission Failed</AlertTitle>
-                                  <AlertDescription className="text-slate-300">
-                                    {submitResult.error || 'Some test cases failed'}
-                                  </AlertDescription>
-                                </div>
-                              </div>
-                              
-                              <div className="space-y-6">
-                                <Card className="bg-slate-800/30 border-slate-800/50">
-                                  <CardContent className="pt-6">
-                                    <div className="text-center">
-                                      <p className="text-sm text-slate-400 mb-2">Test Cases Passed</p>
-                                      <p className="text-3xl font-bold text-rose-400">
-                                        {submitResult.passedTestCases}/{submitResult.totalTestCases}
-                                      </p>
-                                    </div>
-                                  </CardContent>
-                                </Card>
-                                
-                                <div className="text-center py-6">
-                                  <p className="text-slate-400 mb-4 font-medium">Try fixing your solution and submit again</p>
-                                  <div className="flex gap-3 justify-center">
-                                    <Button 
-                                      variant="outline" 
-                                      size="sm" 
-                                      onClick={() => setActiveRightTab('testcase')}
-                                      className="hover:bg-slate-800/50 border-slate-700 text-slate-300"
-                                    >
-                                      View Test Results
-                                    </Button>
-                                    <Button 
-                                      variant="outline" 
-                                      size="sm" 
-                                      onClick={() => setActiveRightTab('code')}
-                                      className="hover:bg-slate-800/50 border-slate-700 text-slate-300"
-                                    >
-                                      Edit Code
-                                    </Button>
-                                  </div>
-                                </div>
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </Alert>
-                    ) : (
-                      <div className="text-center py-16">
-                        <div className="inline-flex p-4 bg-slate-800/50 rounded-full mb-4">
-                          <Send size={48} className="text-slate-500" />
-                        </div>
-                        <p className="text-slate-400 font-medium mb-2">Submit your solution to see the results</p>
-                        <p className="text-sm text-slate-500">Click "Submit" to evaluate your solution against all test cases</p>
-                      </div>
-                    )}
-                  </div>
-                </TabsContent>
+            {rightTab === 'result' && (
+              <div className="flex-1 overflow-y-auto p-5">
+                {submitResult ? (
+                  <ResultDisplay result={submitResult} type="submit" onViewSolutions={() => setLeftTab('solutions')} onViewEditorial={() => setLeftTab('editorial')} onEdit={() => setRightTab('code')} />
+                ) : (
+                  <EmptyState icon={Send} text="Submit your solution to see results." sub="Click 'Submit' to evaluate against all test cases." />
+                )}
               </div>
-            </Tabs>
+            )}
           </div>
         </div>
       </div>
@@ -1013,7 +313,137 @@ const ProblemPage = () => {
   );
 };
 
+/* ── Helper Components ── */
+
+function Section({ icon: Icon, title, color, children }) {
+  return (
+    <div className="glass rounded-xl overflow-hidden">
+      <div className="flex items-center gap-2.5 px-4 py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: `${color}15` }}>
+          <Icon size={14} style={{ color }} />
+        </div>
+        <span className="text-sm font-semibold text-[#f0f0f5]">{title}</span>
+      </div>
+      <div className="p-4">{children}</div>
+    </div>
+  );
+}
+
+function CodeBlock({ label, value }) {
+  return (
+    <div>
+      <span className="text-[10px] uppercase tracking-wider text-[#555566] font-semibold">{label}</span>
+      <div className="mt-1 px-3 py-2 rounded-lg font-jetbrains text-xs text-[#c8c8d0]" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ icon: Icon, text, sub }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-16 text-center">
+      <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+        <Icon size={24} className="text-[#555566]" />
+      </div>
+      <p className="text-sm font-medium text-[#8888a0]">{text}</p>
+      {sub && <p className="text-xs text-[#555566] mt-1">{sub}</p>}
+    </div>
+  );
+}
+
+function ResultDisplay({ result, type, onViewSolutions, onViewEditorial, onEdit }) {
+  const isRun = type === 'run';
+  const passed = isRun ? result.success : result.accepted;
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex items-center gap-3 p-4 rounded-xl" style={{ background: passed ? 'rgba(34,197,94,0.08)' : 'rgba(239,68,68,0.08)', border: `1px solid ${passed ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)'}` }}>
+        <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: passed ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)' }}>
+          {passed ? <CheckCircle2 size={24} className="text-green-400" /> : <XCircle size={24} className="text-red-400" />}
+        </div>
+        <div>
+          <h3 className="text-xl font-bold text-[#f0f0f5]">{passed ? (isRun ? 'All Tests Passed' : 'Accepted!') : (isRun ? 'Tests Failed' : 'Submission Failed')}</h3>
+          <p className="text-sm text-[#8888a0]">{passed ? 'Your code works correctly.' : 'Some test cases did not pass.'}</p>
+        </div>
+      </div>
+
+      {/* Metrics */}
+      {!isRun && (
+        <div className="grid grid-cols-3 gap-3">
+          <MetricCard label="Test Cases" value={`${result.passedTestCases}/${result.totalTestCases}`} icon={CheckCircle2} color={passed ? '#22c55e' : '#ef4444'} />
+          <MetricCard label="Runtime" value={`${result.runtime} s`} icon={Clock} color="#22c55e" />
+          <MetricCard label="Memory" value={`${result.memory} KB`} icon={MemoryStick} color="#8888a0" />
+        </div>
+      )}
+
+      {isRun && result.runtime !== undefined && (
+        <div className="flex gap-3 text-xs">
+          <span className="px-3 py-1.5 rounded-lg font-medium text-[#8888a0]" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <Clock size={12} className="inline mr-1" /> Runtime: <strong className="text-[#22c55e]">{result.runtime} s</strong>
+          </span>
+          <span className="px-3 py-1.5 rounded-lg font-medium text-[#8888a0]" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <MemoryStick size={12} className="inline mr-1" /> Memory: <strong className="text-[#c8c8d0]">{result.memory} KB</strong>
+          </span>
+        </div>
+      )}
+
+      {/* Test cases (run mode) */}
+      {isRun && result.testCases?.map((tc, i) => (
+        <div key={i} className="rounded-xl p-4 space-y-2" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#8888a0]">Test Case {i + 1}</span>
+            <span className="text-[10px] font-bold" style={{ color: tc.status_id == 3 ? '#22c55e' : '#ef4444' }}>
+              {tc.status_id == 3 ? 'PASSED' : 'FAILED'}
+            </span>
+          </div>
+          <CodeBlock label="Input" value={tc.stdin} />
+          {tc.status_id == 3 ? (
+            <CodeBlock label="Output" value={tc.stdout} />
+          ) : (
+            <>
+              <CodeBlock label="Expected" value={tc.expected_output} />
+              <CodeBlock label="Your Output" value={tc.stdout || 'No output'} />
+            </>
+          )}
+        </div>
+      ))}
+
+      {/* Actions (submit mode) */}
+      {!isRun && passed && (
+        <div className="p-4 rounded-xl text-center" style={{ background: 'rgba(34,197,94,0.05)', border: '1px solid rgba(34,197,94,0.15)' }}>
+          <p className="text-sm text-[#22c55e] mb-3 font-medium">Congratulations! You've solved this problem.</p>
+          <div className="flex gap-3 justify-center">
+            <button onClick={onViewSolutions} className="px-4 py-2 rounded-lg text-xs font-medium text-[#8888a0] transition-all" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              View Solutions
+            </button>
+            <button onClick={onViewEditorial} className="px-4 py-2 rounded-lg text-xs font-medium text-[#8888a0] transition-all" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              Read Editorial
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!isRun && !passed && (
+        <div className="text-center py-4">
+          <p className="text-sm text-[#8888a0] mb-3">Try fixing your solution and submit again.</p>
+          <button onClick={onEdit} className="px-4 py-2 rounded-lg text-xs font-medium text-[#8888a0]" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            Edit Code
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MetricCard({ label, value, icon: Icon, color }) {
+  return (
+    <div className="glass rounded-xl p-4 text-center">
+      <p className="text-xs text-[#555566] mb-1.5 flex items-center justify-center gap-1"><Icon size={12} /> {label}</p>
+      <p className="text-xl font-bold" style={{ color }}>{value}</p>
+    </div>
+  );
+}
+
 export default ProblemPage;
-
-
-

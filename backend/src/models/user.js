@@ -1,18 +1,18 @@
- const mongoose=require('mongoose')
- const {Schema}=mongoose;
+const mongoose = require('mongoose')
+const { Schema } = mongoose;
 
- const userSchema  = new Schema({
-    firstName:{
-        type:String,
-        required:true,
-        minLength:3,
-        maxLength:20,
+const userSchema = new Schema({
+    firstName: {
+        type: String,
+        required: true,
+        minLength: 3,
+        maxLength: 20,
     },
-    lastName:{
-        type:String,
-        minLength:3,
-        maxLength:20,
-        required:false,
+    lastName: {
+        type: String,
+        minLength: 3,
+        maxLength: 20,
+        required: false,
 
     },
     username: {
@@ -22,28 +22,28 @@
         minLength: 3,
         maxLength: 30,
         match: /^[a-zA-Z0-9_]+$/,
-      
+
     },
 
-    emailId:{
-        type:String,
-        required:true,
-        unique:true,
+    emailId: {
+        type: String,
+        required: true,
+        unique: true,
         trim: true,
-        lowercase:true,
-        immutable:true
+        lowercase: true,
+        immutable: true
     },
-    age:{
-        type:Number,
-        min:5,
-        max:80,
+    age: {
+        type: Number,
+        min: 5,
+        max: 80,
     },
-    role:{
-        type:String,
-        enum:['user','admin'],
-        default:'user'
+    role: {
+        type: String,
+        enum: ['user', 'admin'],
+        default: 'user'
     },
-     avatar: {
+    avatar: {
         type: String,
         default: ''
     },
@@ -77,58 +77,67 @@
         acceptedSubmissions: { type: Number, default: 0 },
         rank: { type: Number, default: 0 },
         streak: { type: Number, default: 0 },
-        lastActive: { type: Date, default: Date.now }
+        lastActive: { type: Date, default: Date.now },
+        contestRating: { type: Number, default: 1200 },
+        gameStats: {
+            wins: { type: Number, default: 0 },
+            played: { type: Number, default: 0 }
+        }
     },
-    problemSolved:{
-        type:[{
-             type:Schema.Types.ObjectId,
-             ref:'problem'
+    interviewHistory: [{
+        type: Schema.Types.ObjectId,
+        ref: 'InterviewSession'
+    }],
+    problemSolved: {
+        type: [{
+            type: Schema.Types.ObjectId,
+            ref: 'problem'
         }],
-        default:[]
+        default: []
 
     },
-    password:{
-        type:String,
-        required:function(){
-           return this.authProvider?.includes("local");
+    password: {
+        type: String,
+        required: function () {
+            return this.authProvider?.includes("local");
         },
-        select:false,
+        select: false,
     },
-    authProvider:{
-        type:[String],
-        enum:['local','google','github'],
-        default:['local']
+    authProvider: {
+        type: [String],
+        enum: ['local', 'google', 'github'],
+        default: ['local']
     },
-    googleId:{
-        type:String,
-        unique:true,
-        sparse:true,
+    googleId: {
+        type: String,
+        unique: true,
+        sparse: true,
     },
-    
-    githubId:{
-        type:String,
-        unique:true,
-        sparse:true,
+
+    githubId: {
+        type: String,
+        unique: true,
+        sparse: true,
     },
 
     resetPasswordToken: {
         type: String,
-      },
+    },
     resetPasswordExpires: {
         type: Date,
-      },
- },{
-    timestamps:true
+    },
+}, {
+    timestamps: true
 });
-    
-
- userSchema.post('findOneAndDelete', async function (userInfo) {
-     if (userInfo) {
-       await mongoose.model('submission').deleteMany({ userId: userInfo._id });
-     }
- });
 
 
+userSchema.post('findOneAndDelete', async function (userInfo) {
+    if (userInfo) {
+        await mongoose.model('submission').deleteMany({ userId: userInfo._id });
+    }
+});
 
-const User= mongoose.model("user",userSchema);
-module.exports= User;
+
+
+const User = mongoose.model("user", userSchema);
+module.exports = User;

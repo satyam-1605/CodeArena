@@ -1,661 +1,307 @@
-
-import { useEffect, useState } from 'react';
-import { NavLink } from 'react-router';
-import { useDispatch, useSelector } from 'react-redux';
+import { useEffect, useState, useMemo, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import axiosClient from '../utils/axiosClient';
-import { logoutUser } from '../authSlice';
-
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import Navbar from '../components/Navbar';
 import {
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-} from "@/components/ui/select";
-import { 
-  Search, 
-  X, 
-  ChevronDown, 
-  ChevronLeft, 
-  ChevronRight, 
-  MoreHorizontal,
-  User,
-  Shield,
-  LogOut,
-  Filter,
-  Eye,
-  CheckCircle,
-  Code2,
-  Zap,
-  BarChart3,
-  Target,
-  Sparkles,
-  Cpu,
-  Terminal,
-  TrendingUp,
-  BookOpen
-} from "lucide-react";
+  Search, X, ChevronLeft, ChevronRight, MoreHorizontal,
+  CheckCircle, Code2, Zap, Filter,
+  ArrowRight, Loader2
+} from 'lucide-react';
+
+const DIFFICULTIES = ['all', 'easy', 'medium', 'hard'];
+const TAGS = ['all', 'array', 'linkedList', 'graph', 'dp'];
+const STATUSES = ['all', 'solved', 'unsolved'];
+const PER_PAGE = 12;
+
+const TAG_LABELS = { all: 'All', array: 'Array', linkedList: 'Linked List', graph: 'Graph', dp: 'DP' };
+const DIFF_COLORS = {
+  easy: { text: '#22c55e', bg: 'rgba(34,197,94,0.1)', border: 'rgba(34,197,94,0.2)' },
+  medium: { text: '#f59e0b', bg: 'rgba(245,158,11,0.1)', border: 'rgba(245,158,11,0.2)' },
+  hard: { text: '#ef4444', bg: 'rgba(239,68,68,0.1)', border: 'rgba(239,68,68,0.2)' }
+};
 
 function Homepage() {
-  const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
 
   const [problems, setProblems] = useState([]);
-  const [solvedProblems, setSolvedProblems] = useState([]);
-  const [filters, setFilters] = useState({
-    difficulty: 'all',
-    tag: 'all',
-    status: 'all',
-  });
+  const [solvedSet, setSolvedSet] = useState(new Set());
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  
-  // Pagination state
+  const [difficulty, setDifficulty] = useState('all');
+  const [tag, setTag] = useState('all');
+  const [status, setStatus] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [problemsPerPage] = useState(10); // Number of problems to show per page
 
+  // Fetch data
   useEffect(() => {
-    const fetchProblems = async () => {
-      const { data } = await axiosClient.get('/problem/getAllProblem');
-      setProblems(data);
+    const load = async () => {
+      setLoading(true);
+      try {
+        const [problemsRes, solvedRes] = await Promise.all([
+          axiosClient.get('/problem/getAllProblem'),
+          user ? axiosClient.get('/problem/problemSolvedByUser').catch(() => ({ data: [] })) : Promise.resolve({ data: [] })
+        ]);
+        setProblems(problemsRes.data || []);
+        setSolvedSet(new Set((solvedRes.data || []).map(p => p._id)));
+      } catch {
+        setProblems([]);
+      } finally {
+        setLoading(false);
+      }
     };
-
-    const fetchSolvedProblems = async () => {
-      const { data } = await axiosClient.get('/problem/problemSolvedByUser');
-      setSolvedProblems(data);
-    };
-
-    fetchProblems();
-    if (user) fetchSolvedProblems();
+    load();
   }, [user]);
 
-  const handleLogout = () => {
-    dispatch(logoutUser());
-    setSolvedProblems([]);
-  };
+  // Filter logic
+  const filtered = useMemo(() => {
+    return problems.filter(p => {
+      if (difficulty !== 'all' && p.difficulty !== difficulty) return false;
+      if (tag !== 'all' && p.tags !== tag) return false;
+      if (status === 'solved' && !solvedSet.has(p._id)) return false;
+      if (status === 'unsolved' && solvedSet.has(p._id)) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        if (!p.title.toLowerCase().includes(q) && !p.tags?.toLowerCase().includes(q)) return false;
+      }
+      return true;
+    });
+  }, [problems, difficulty, tag, status, searchQuery, solvedSet]);
 
-  const filteredProblems = problems.filter(problem => {
-    const difficultyMatch =
-      filters.difficulty === 'all' || problem.difficulty === filters.difficulty;
+  // Pagination
+  const totalPages = Math.ceil(filtered.length / PER_PAGE);
+  const currentProblems = filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
 
-    const tagMatch =
-      filters.tag === 'all' || problem.tags === filters.tag;
+  // Reset page on filter change
+  useEffect(() => { setCurrentPage(1); }, [difficulty, tag, status, searchQuery]);
 
-    const statusMatch =
-      filters.status === 'all' ||
-      (filters.status === 'solved' && solvedProblems.some(sp => sp._id === problem._id));
-
-    // Search filter - check title or tags
-    const searchMatch = searchQuery === '' || 
-      problem.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      problem.tags.toLowerCase().includes(searchQuery.toLowerCase());
-
-    return difficultyMatch && tagMatch && statusMatch && searchMatch;
-  });
-
-  // Calculate pagination
-  const indexOfLastProblem = currentPage * problemsPerPage;
-  const indexOfFirstProblem = indexOfLastProblem - problemsPerPage;
-  const currentProblems = filteredProblems.slice(indexOfFirstProblem, indexOfLastProblem);
-  const totalPages = Math.ceil(filteredProblems.length / problemsPerPage);
-
-  // Reset to page 1 when filters or search changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [filters, searchQuery]);
-
-  const clearSearch = () => {
+  const resetFilters = useCallback(() => {
+    setDifficulty('all');
+    setTag('all');
+    setStatus('all');
     setSearchQuery('');
-  };
+  }, []);
 
-  const goToNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
+  const hasActiveFilters = difficulty !== 'all' || tag !== 'all' || status !== 'all' || searchQuery !== '';
 
-  const goToPrevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
+  // Stats
+  const stats = useMemo(() => {
+    const easy = problems.filter(p => p.difficulty === 'easy').length;
+    const medium = problems.filter(p => p.difficulty === 'medium').length;
+    const hard = problems.filter(p => p.difficulty === 'hard').length;
+    return { total: problems.length, solved: solvedSet.size, easy, medium, hard };
+  }, [problems, solvedSet]);
 
-  const goToPage = (pageNumber) => {
-    if (pageNumber >= 1 && pageNumber <= totalPages) {
-      setCurrentPage(pageNumber);
-    }
-  };
-
-  // Generate page numbers to show
-  const getPageNumbers = () => {
-    const pageNumbers = [];
-    const maxPagesToShow = 5;
-    
-    if (totalPages <= maxPagesToShow) {
-      for (let i = 1; i <= totalPages; i++) {
-        pageNumbers.push(i);
-      }
+  // Page numbers
+  const pageNumbers = useMemo(() => {
+    const pages = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else if (currentPage <= 3) {
+      pages.push(1, 2, 3, 4, '...', totalPages);
+    } else if (currentPage >= totalPages - 2) {
+      pages.push(1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
     } else {
-      if (currentPage <= 3) {
-        // Show first 5 pages
-        for (let i = 1; i <= maxPagesToShow; i++) {
-          pageNumbers.push(i);
-        }
-        if (maxPagesToShow < totalPages) {
-          pageNumbers.push('...');
-          pageNumbers.push(totalPages);
-        }
-      } else if (currentPage >= totalPages - 2) {
-        // Show last 5 pages
-        pageNumbers.push(1);
-        pageNumbers.push('...');
-        for (let i = totalPages - 4; i <= totalPages; i++) {
-          pageNumbers.push(i);
-        }
-      } else {
-        // Show pages around current page
-        pageNumbers.push(1);
-        pageNumbers.push('...');
-        for (let i = currentPage - 1; i <= currentPage + 1; i++) {
-          pageNumbers.push(i);
-        }
-        pageNumbers.push('...');
-        pageNumbers.push(totalPages);
-      }
+      pages.push(1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages);
     }
-    
-    return pageNumbers;
-  };
-
-  const getDifficultyGradient = (difficulty) => {
-    switch (difficulty.toLowerCase()) {
-      case 'easy': return 'from-emerald-500 to-teal-500';
-      case 'medium': return 'from-amber-500 to-orange-500';
-      case 'hard': return 'from-rose-500 to-red-500';
-      default: return 'from-slate-500 to-slate-600';
-    }
-  };
+    return pages;
+  }, [currentPage, totalPages]);
 
   return (
-    <div className="min-h-screen bg-[#121212] relative overflow-hidden">
-      {/* Animated Background */}
-      <div className="fixed inset-0 opacity-10 pointer-events-none">
-        <div className="absolute inset-0" style={{
-          backgroundImage: `linear-gradient(to right, rgba(120, 119, 198, 0.1) 1px, transparent 1px),
-                           linear-gradient(to bottom, rgba(120, 119, 198, 0.1) 1px, transparent 1px)`,
-          backgroundSize: '50px 50px'
-        }} />
-        <div className="absolute top-1/4 -left-10 w-72 h-72 bg-purple-500/5 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-1/4 -right-10 w-80 h-80 bg-blue-500/5 rounded-full blur-3xl animate-pulse delay-1000" />
+    <div className="min-h-screen font-inter" style={{ background: '#0a0a0f' }}>
+      <Navbar />
+
+      {/* Background subtle effects */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute w-[600px] h-[600px] rounded-full opacity-[0.03] blur-[120px] -top-40 -right-40" style={{ background: '#6366f1' }} />
+        <div className="absolute w-[500px] h-[500px] rounded-full opacity-[0.03] blur-[100px] bottom-0 -left-40" style={{ background: '#3b82f6' }} />
       </div>
 
-      {/* NAVBAR */}
-      <nav className="sticky top-0 z-50 backdrop-blur-xl bg-[#121212]/95 border-b border-slate-800/50">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 shadow-lg shadow-blue-500/20">
-                <Terminal className="h-6 w-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-                  CodeArena
-                </h1>
-                <p className="text-xs text-slate-400">Master algorithms, one problem at a time</p>
-              </div>
-            </div>
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-24 pb-16">
 
-            {/* User Profile Dropdown */}
-            <div className="relative group">
-              <Button variant="ghost" className="gap-2 text-slate-300 hover:text-white hover:bg-slate-800/50 rounded-xl">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500/20 to-purple-500/20">
-                    <User className="h-4 w-4 text-blue-400" />
-                  </div>
-                  <div className="text-left hidden sm:block">
-                    <div className="font-medium text-white">{user?.firstName}</div>
-                    <div className="text-xs text-slate-400 capitalize">{user?.role}</div>
-                  </div>
-                  <ChevronDown className="h-4 w-4 text-slate-500" />
-                </div>
-              </Button>
-
-              <div className="absolute right-0 mt-2 w-56 bg-slate-900/95 backdrop-blur-xl rounded-xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 border border-slate-800/50">
-                {/* Profile */}
-                <NavLink
-                  to={`/profile/:${user?._id}`}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-slate-800/50 rounded-t-xl transition-colors"
-                >
-                  <User className="h-4 w-4 text-blue-400" />
-                  <span className="text-white">Profile</span>
-                </NavLink>
-
-                {/* Admin (only for admin role) */}
-                {user?.role === "admin" && (
-                  <NavLink
-                    to="/admin"
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-slate-800/50 transition-colors"
-                  >
-                    <Shield className="h-4 w-4 text-purple-400" />
-                    <span className="text-white">Admin Panel</span>
-                  </NavLink>
-                )}
-
-                {/* Divider */}
-                <div className="h-px bg-slate-800/50 mx-2" />
-
-                {/* Logout */}
-                <button
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-rose-500/10 rounded-b-xl transition-colors text-left"
-                >
-                  <LogOut className="h-4 w-4 text-rose-400" />
-                  <span className="text-rose-400">Logout</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* CONTENT */}
-      <div className="container mx-auto px-6 py-8 max-w-7xl relative z-10">
-        {/* Header Section */}
+        {/* ── Header ── */}
         <div className="mb-10">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-8">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-500/20 mb-4">
-                <Zap className="h-3.5 w-3.5 text-blue-400" />
-                <span className="text-sm font-semibold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                  Practice Arena
-                </span>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass text-xs font-semibold text-[#8888a0] tracking-wider uppercase mb-4">
+                <Zap className="h-3.5 w-3.5 text-[#6366f1]" />
+                Practice Arena
               </div>
-              
-              <h1 className="text-4xl lg:text-5xl font-bold mb-3">
-                <span className="bg-gradient-to-r from-white via-blue-200 to-white bg-clip-text text-transparent">
-                  Algorithm
-                </span>
-                <br />
-                <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-                  Challenges
-                </span>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight mb-3">
+                <span className="text-[#f0f0f5]">Algorithm </span>
+                <span className="gradient-text">Challenges</span>
               </h1>
-              
-              <p className="text-lg text-slate-400 max-w-3xl">
-                Sharpen your problem-solving skills with our curated collection of coding challenges
+              <p className="text-[#8888a0] text-base sm:text-lg max-w-xl">
+                Sharpen your problem-solving skills with curated coding challenges.
               </p>
             </div>
 
-            {/* Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3">
-              <div className="bg-slate-900/50 border border-slate-800/50 rounded-xl p-4 text-center">
-                <div className="text-2xl font-bold text-white mb-1">{problems.length}</div>
-                <div className="text-xs text-slate-400">Total Problems</div>
-              </div>
-              <div className="bg-slate-900/50 border border-slate-800/50 rounded-xl p-4 text-center">
-                <div className="text-2xl font-bold text-white mb-1">{solvedProblems.length}</div>
-                <div className="text-xs text-slate-400">Solved</div>
-              </div>
-              <div className="bg-slate-900/50 border border-slate-800/50 rounded-xl p-4 text-center">
-                <div className="text-2xl font-bold text-white mb-1">
-                  {problems.filter(p => p.difficulty?.toLowerCase() === 'easy').length}
-                </div>
-                <div className="text-xs text-emerald-400">Easy</div>
-              </div>
-              <div className="bg-slate-900/50 border border-slate-800/50 rounded-xl p-4 text-center">
-                <div className="text-2xl font-bold text-white mb-1">
-                  {problems.filter(p => p.difficulty?.toLowerCase() === 'medium').length}
-                </div>
-                <div className="text-xs text-amber-400">Medium</div>
-              </div>
-              <div className="bg-slate-900/50 border border-slate-800/50 rounded-xl p-4 text-center">
-                <div className="text-2xl font-bold text-white mb-1">
-                  {problems.filter(p => p.difficulty?.toLowerCase() === 'hard').length}
-                </div>
-                <div className="text-xs text-rose-400">Hard</div>
-              </div>
+            {/* Stats cards */}
+            <div className="flex flex-wrap gap-3">
+              <StatCard label="Total" value={stats.total} icon={<Code2 size={16} />} color="#6366f1" />
+              <StatCard label="Solved" value={stats.solved} icon={<CheckCircle size={16} />} color="#22c55e" />
+              <StatCard label="Easy" value={stats.easy} color="#22c55e" />
+              <StatCard label="Medium" value={stats.medium} color="#f59e0b" />
+              <StatCard label="Hard" value={stats.hard} color="#ef4444" />
             </div>
           </div>
 
-          {/* Search Bar */}
-          <div className="mb-8">
-            <div className="relative">
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-500" />
-              <Input
-                type="text"
-                placeholder="Search problems by title, category, or difficulty..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-12 pr-12 bg-slate-900/50 border-2 border-slate-800 text-white placeholder:text-slate-500 h-14 rounded-xl text-lg focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20"
-              />
-              {searchQuery && (
-                <button
-                  onClick={clearSearch}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 p-2 hover:bg-slate-800/50 rounded-lg transition-colors"
-                >
-                  <X className="h-4 w-4 text-slate-400" />
-                </button>
-              )}
-            </div>
-            {searchQuery && (
-              <div className="mt-3 flex items-center justify-between">
-                <p className="text-sm text-slate-400">
-                  Searching for: <span className="text-blue-400 font-medium">"{searchQuery}"</span>
-                </p>
-                <button
-                  onClick={clearSearch}
-                  className="text-sm text-blue-400 hover:text-blue-300 hover:underline transition-colors"
-                >
-                  Clear search
-                </button>
+          {/* Progress bar */}
+          {stats.total > 0 && (
+            <div className="glass rounded-xl p-4 mb-8">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium text-[#8888a0]">Overall Progress</span>
+                <span className="text-sm font-bold text-[#f0f0f5]">{stats.solved}/{stats.total} solved</span>
               </div>
-            )}
-          </div>
-        </div>
-
-        {/* Filters Section */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-4">
-            <Filter className="h-5 w-5 text-slate-400" />
-            <h2 className="text-lg font-semibold text-white">Filter Problems</h2>
-            <Badge className="bg-slate-800/50 text-slate-300 border-slate-700">
-              {filteredProblems.length} results
-            </Badge>
-          </div>
-          
-          <div className="flex flex-wrap gap-4">
-            {/* Status Filter */}
-            <div className="min-w-[200px]">
-              <Select
-                value={filters.status}
-                onValueChange={(value) =>
-                  setFilters({ ...filters, status: value })
-                }
-              >
-                <SelectTrigger className="bg-slate-900 border-2 border-slate-800 text-white h-12 rounded-xl">
-                  <SelectValue placeholder="All Problems" />
-                </SelectTrigger>
-                <SelectContent className="bg-slate-900 border-slate-800 text-white">
-                  <SelectItem value="all" className="hover:bg-slate-800">
-                    <div className="flex items-center gap-2">
-                      <BookOpen className="h-4 w-4 text-slate-400" />
-                      All Problems
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="solved" className="hover:bg-slate-800">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-emerald-400" />
-                      Solved Problems
-                    </div>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
+                <div
+                  className="h-full rounded-full transition-all duration-700 ease-out"
+                  style={{
+                    width: `${(stats.solved / stats.total) * 100}%`,
+                    background: 'linear-gradient(90deg, #3b82f6, #6366f1, #8b5cf6)'
+                  }}
+                />
+              </div>
+              <div className="flex gap-4 mt-3">
+                <ProgressSegment label="Easy" solved={[...solvedSet].filter(id => problems.find(p => p._id === id && p.difficulty === 'easy')).length} total={stats.easy} color="#22c55e" />
+                <ProgressSegment label="Medium" solved={[...solvedSet].filter(id => problems.find(p => p._id === id && p.difficulty === 'medium')).length} total={stats.medium} color="#f59e0b" />
+                <ProgressSegment label="Hard" solved={[...solvedSet].filter(id => problems.find(p => p._id === id && p.difficulty === 'hard')).length} total={stats.hard} color="#ef4444" />
+              </div>
             </div>
-
-            {/* Difficulty Filter */}
-            <div className="min-w-[200px]">
-              <Select
-                value={filters.difficulty}
-                onValueChange={(value) =>
-                  setFilters({ ...filters, difficulty: value })
-                }
-              >
-                <SelectTrigger className="bg-slate-900 border-2 border-slate-800 text-white h-12 rounded-xl">
-                  <SelectValue placeholder="All Difficulties" />
-                </SelectTrigger>
-                <SelectContent className="bg-slate-900 border-slate-800 text-white">
-                  <SelectItem value="all" className="hover:bg-slate-800">
-                    All Difficulties
-                  </SelectItem>
-                  <SelectItem value="easy" className="hover:bg-slate-800">
-                    <div className="flex items-center gap-2">
-                      <div className="h-2 w-2 rounded-full bg-emerald-500" />
-                      <span className="text-emerald-400">Easy</span>
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="medium" className="hover:bg-slate-800">
-                    <div className="flex items-center gap-2">
-                      <div className="h-2 w-2 rounded-full bg-amber-500" />
-                      <span className="text-amber-400">Medium</span>
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="hard" className="hover:bg-slate-800">
-                    <div className="flex items-center gap-2">
-                      <div className="h-2 w-2 rounded-full bg-rose-500" />
-                      <span className="text-rose-400">Hard</span>
-                    </div>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Tag Filter */}
-            <div className="min-w-[200px]">
-              <Select
-                value={filters.tag}
-                onValueChange={(value) =>
-                  setFilters({ ...filters, tag: value })
-                }
-              >
-                <SelectTrigger className="bg-slate-900 border-2 border-slate-800 text-white h-12 rounded-xl">
-                  <SelectValue placeholder="All Categories" />
-                </SelectTrigger>
-                <SelectContent className="bg-slate-900 border-slate-800 text-white">
-                  <SelectItem value="all" className="hover:bg-slate-800">
-                    All Categories
-                  </SelectItem>
-                  <SelectItem value="array" className="hover:bg-slate-800">
-                    <div className="flex items-center gap-2">
-                      <Cpu className="h-4 w-4 text-blue-400" />
-                      Array
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="linkedList" className="hover:bg-slate-800">
-                    <div className="flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4 text-purple-400" />
-                      Linked List
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="graph" className="hover:bg-slate-800">
-                    <div className="flex items-center gap-2">
-                      <Target className="h-4 w-4 text-emerald-400" />
-                      Graph
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="dp" className="hover:bg-slate-800">
-                    <div className="flex items-center gap-2">
-                      <BarChart3 className="h-4 w-4 text-orange-400" />
-                      Dynamic Programming
-                    </div>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Reset Filters */}
-            {(filters.difficulty !== 'all' || filters.tag !== 'all' || filters.status !== 'all') && (
-              <Button
-                variant="outline"
-                onClick={() => setFilters({ difficulty: 'all', tag: 'all', status: 'all' })}
-                className="border-slate-700 text-slate-300 hover:bg-slate-800 h-12"
-              >
-                <X className="h-4 w-4 mr-2" />
-                Reset Filters
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* Problems Grid */}
-        <div className="space-y-4 mb-10">
-          {currentProblems.length === 0 ? (
-            <div className="text-center py-16 border-2 border-dashed border-slate-800 rounded-2xl bg-slate-900/30">
-              <Search className="h-16 w-16 text-slate-600 mx-auto mb-6" />
-              <h3 className="text-xl font-semibold text-white mb-2">
-                {searchQuery ? 'No matching problems found' : 'No problems available yet'}
-              </h3>
-              <p className="text-slate-400 mb-6 max-w-md mx-auto">
-                {searchQuery ? 'Try adjusting your search or filters to find what you\'re looking for' : 'Check back soon for new challenges'}
-              </p>
-              {searchQuery && (
-                <Button
-                  onClick={clearSearch}
-                  className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white"
-                >
-                  <Search className="h-4 w-4 mr-2" />
-                  Clear Search
-                </Button>
-              )}
-            </div>
-          ) : (
-            currentProblems.map(problem => {
-              const solved = solvedProblems.some(sp => sp._id === problem._id);
-              
-              return (
-                <Card
-                  key={problem._id}
-                  className="group relative overflow-hidden bg-slate-900/50 border-2 border-slate-800/50 hover:border-slate-700/50 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/5"
-                >
-                  <div className={`absolute inset-0 bg-gradient-to-r ${getDifficultyGradient(problem.difficulty)} opacity-0 group-hover:opacity-5 transition-opacity duration-300`} />
-                  
-                  <CardContent className="p-6 relative">
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                      <div className="flex-1 space-y-4">
-                        <div className="flex items-start justify-between">
-                          <div className="space-y-2">
-                            <NavLink
-                              to={`/problem/${problem._id}`}
-                              className="text-xl lg:text-2xl font-bold text-white hover:text-blue-300 transition-colors group-hover:translate-x-1 inline-block"
-                            >
-                              {problem.title}
-                              <ChevronRight className="h-4 w-4 ml-2 inline opacity-0 group-hover:opacity-100 transition-all" />
-                            </NavLink>
-                            
-                            <div className="flex flex-wrap gap-2">
-                              <Badge className={`bg-gradient-to-r ${getDifficultyGradient(problem.difficulty)} text-white border-0`}>
-                                {problem.difficulty}
-                              </Badge>
-                              <Badge variant="outline" className="border-slate-700 text-slate-300 bg-slate-800/50">
-                                {problem.tags}
-                              </Badge>
-                              {solved && (
-                                <Badge className="bg-emerald-900/50 text-emerald-300 border-emerald-800 flex items-center gap-1.5">
-                                  <CheckCircle className="h-3.5 w-3.5" />
-                                  Solved
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                          
-                          {/* Stats for mobile */}
-                          <div className="lg:hidden flex flex-col items-end gap-1">
-                            {/* {solved && (
-                              <Badge className="bg-emerald-900/50 text-emerald-300 border-emerald-800 text-xs">
-                                Solved
-                              </Badge>
-                            )} */}
-                            <Badge variant="outline" className="border-slate-700 text-slate-400 text-xs">
-                              {problem.difficulty}
-                            </Badge>
-                          </div>
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-center gap-3">
-                        {/* {solved && (
-                          <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-900/30 border border-emerald-800/50">
-                            <CheckCircle className="h-4 w-4 text-emerald-400" />
-                            <span className="text-sm font-medium text-emerald-300">Solved</span>
-                          </div>
-                        )} */}
-                        
-                        <Button
-                          asChild
-                          className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white shadow-lg shadow-blue-500/25 px-6 py-6"
-                        >
-                          <NavLink to={`/problem/${problem._id}`}>
-                            <Code2 className="h-4 w-4 mr-2" />
-                            Solve Challenge
-                          </NavLink>
-                        </Button>
-                      </div>
-                    </div>
-                    
-                    {/* Hover effect line */}
-                    <div className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-500 to-purple-500 group-hover:w-full transition-all duration-500" />
-                  </CardContent>
-                </Card>
-              );
-            })
           )}
+
+          {/* Search */}
+          <div className="relative mb-6">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#555566]" />
+            <input
+              type="text"
+              placeholder="Search problems by title or tag..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-12 pr-12 py-3.5 rounded-xl text-sm text-[#f0f0f5] placeholder:text-[#555566] outline-none transition-all duration-200 focus:ring-2 focus:ring-[#6366f1]/50"
+              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+            />
+            {searchQuery && (
+              <button onClick={() => setSearchQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 p-1 hover:bg-white/[0.06] rounded-md transition-colors">
+                <X className="h-4 w-4 text-[#555566]" />
+              </button>
+            )}
+          </div>
+
+          {/* Filters */}
+          <div className="space-y-3">
+            {/* Difficulty */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-[#555566] uppercase tracking-wider w-20 shrink-0">Difficulty</span>
+              {DIFFICULTIES.map(d => (
+                <FilterChip
+                  key={d}
+                  label={d === 'all' ? 'All' : d.charAt(0).toUpperCase() + d.slice(1)}
+                  active={difficulty === d}
+                  onClick={() => setDifficulty(d)}
+                  color={d !== 'all' ? DIFF_COLORS[d]?.text : undefined}
+                />
+              ))}
+            </div>
+
+            {/* Tags */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-[#555566] uppercase tracking-wider w-20 shrink-0">Category</span>
+              {TAGS.map(t => (
+                <FilterChip key={t} label={TAG_LABELS[t]} active={tag === t} onClick={() => setTag(t)} />
+              ))}
+            </div>
+
+            {/* Status */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-[#555566] uppercase tracking-wider w-20 shrink-0">Status</span>
+              {STATUSES.map(s => (
+                <FilterChip
+                  key={s}
+                  label={s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
+                  active={status === s}
+                  onClick={() => setStatus(s)}
+                />
+              ))}
+              {hasActiveFilters && (
+                <button onClick={resetFilters} className="ml-2 flex items-center gap-1 text-xs text-[#6366f1] hover:text-[#8b5cf6] transition-colors">
+                  <X size={12} /> Clear all
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Results count */}
+          <div className="mt-4 flex items-center gap-2 text-sm text-[#555566]">
+            <Filter size={14} />
+            <span><strong className="text-[#8888a0]">{filtered.length}</strong> problems found</span>
+          </div>
         </div>
 
-        {/* PAGINATION */}
-        {filteredProblems.length > problemsPerPage && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-6 border-t border-slate-800/50 pt-8">
-            <div className="text-sm text-slate-400">
-              Showing <span className="font-semibold text-white">{indexOfFirstProblem + 1}</span> -{" "}
-              <span className="font-semibold text-white">{Math.min(indexOfLastProblem, filteredProblems.length)}</span> of{" "}
-              <span className="font-semibold text-white">{filteredProblems.length}</span> problems
-            </div>
-            
-            <div className="flex items-center gap-2">
-              {/* Previous Button */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={goToPrevPage}
-                disabled={currentPage === 1}
-                className="gap-2 border-slate-700 text-slate-300 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed h-10"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Previous</span>
-              </Button>
-
-              {/* Page Numbers */}
-              <div className="flex items-center gap-1">
-                {getPageNumbers().map((pageNumber, index) => (
-                  pageNumber === '...' ? (
-                    <div key={`ellipsis-${index}`} className="px-3 py-1">
-                      <MoreHorizontal className="h-4 w-4 text-slate-600" />
-                    </div>
-                  ) : (
-                    <Button
-                      key={pageNumber}
-                      variant={currentPage === pageNumber ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => goToPage(pageNumber)}
-                      className={`h-10 min-w-10 ${
-                        currentPage === pageNumber 
-                          ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-lg' 
-                          : 'border-slate-700 text-slate-300 hover:bg-slate-800'
-                      }`}
-                    >
-                      {pageNumber}
-                    </Button>
-                  )
-                ))}
-              </div>
-
-              {/* Next Button */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={goToNextPage}
-                disabled={currentPage === totalPages}
-                className="gap-2 border-slate-700 text-slate-300 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed h-10"
-              >
-                <span className="hidden sm:inline">Next</span>
-                <ChevronRight className="h-4 w-4" />
-              </Button>
+        {/* ── Problem List ── */}
+        {loading ? (
+          <div className="flex items-center justify-center py-32">
+            <Loader2 className="w-8 h-8 animate-spin text-[#6366f1]" />
+          </div>
+        ) : currentProblems.length === 0 ? (
+          <div className="glass rounded-2xl py-20 text-center">
+            <Search className="w-14 h-14 text-[#555566] mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-[#f0f0f5] mb-2">
+              {hasActiveFilters ? 'No matching problems' : 'No problems yet'}
+            </h3>
+            <p className="text-sm text-[#555566] mb-6">
+              {hasActiveFilters ? 'Try adjusting your filters or search.' : 'Check back soon for new challenges.'}
+            </p>
+            {hasActiveFilters && (
+              <button onClick={resetFilters} className="px-5 py-2.5 rounded-lg text-sm font-medium text-white transition-all hover:scale-[1.02]" style={{ background: 'linear-gradient(135deg, #3b82f6, #6366f1)' }}>
+                Clear Filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Table header */}
+            <div className="hidden lg:grid grid-cols-12 gap-4 px-5 py-3 text-xs font-semibold text-[#555566] uppercase tracking-wider mb-2">
+              <div className="col-span-1">Status</div>
+              <div className="col-span-5">Title</div>
+              <div className="col-span-2">Difficulty</div>
+              <div className="col-span-2">Category</div>
+              <div className="col-span-2 text-right">Action</div>
             </div>
 
-            <div className="text-sm text-slate-500 hidden sm:block">
-              Page {currentPage} of {totalPages}
+            <div className="space-y-2">
+              {currentProblems.map((problem) => (
+                <ProblemRow key={problem._id} problem={problem} solved={solvedSet.has(problem._id)} />
+              ))}
+            </div>
+          </>
+        )}
+
+        {/* ── Pagination ── */}
+        {totalPages > 1 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-10 pt-8" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+            <span className="text-sm text-[#555566]">
+              Page <strong className="text-[#8888a0]">{currentPage}</strong> of <strong className="text-[#8888a0]">{totalPages}</strong>
+            </span>
+
+            <div className="flex items-center gap-1.5">
+              <PaginationBtn onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
+                <ChevronLeft size={16} />
+              </PaginationBtn>
+
+              {pageNumbers.map((n, i) =>
+                n === '...' ? (
+                  <span key={`e-${i}`} className="px-2 text-[#555566]"><MoreHorizontal size={14} /></span>
+                ) : (
+                  <PaginationBtn key={n} active={n === currentPage} onClick={() => setCurrentPage(n)}>
+                    {n}
+                  </PaginationBtn>
+                )
+              )}
+
+              <PaginationBtn onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
+                <ChevronRight size={16} />
+              </PaginationBtn>
             </div>
           </div>
         )}
@@ -664,7 +310,144 @@ function Homepage() {
   );
 }
 
+/* ── Sub-components ── */
+
+function StatCard({ label, value, icon, color }) {
+  return (
+    <div className="glass rounded-xl px-4 py-3 min-w-[90px] text-center">
+      <div className="flex items-center justify-center gap-1.5 mb-1">
+        {icon && <span style={{ color }}>{icon}</span>}
+        <span className="text-xl font-bold text-[#f0f0f5]">{value}</span>
+      </div>
+      <span className="text-xs font-medium" style={{ color: color || '#8888a0' }}>{label}</span>
+    </div>
+  );
+}
+
+function ProgressSegment({ label, solved, total, color }) {
+  return (
+    <div className="flex items-center gap-2 text-xs">
+      <span className="w-2 h-2 rounded-full" style={{ background: color }} />
+      <span className="text-[#555566]">{label}</span>
+      <span className="font-semibold" style={{ color }}>{solved}/{total}</span>
+    </div>
+  );
+}
+
+function FilterChip({ label, active, onClick, color }) {
+  return (
+    <button
+      onClick={onClick}
+      className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200"
+      style={active ? {
+        background: color ? `${color}15` : 'rgba(99,102,241,0.15)',
+        color: color || '#6366f1',
+        border: `1px solid ${color ? `${color}30` : 'rgba(99,102,241,0.3)'}`,
+      } : {
+        background: 'rgba(255,255,255,0.03)',
+        color: '#8888a0',
+        border: '1px solid rgba(255,255,255,0.06)',
+      }}
+    >
+      {label}
+    </button>
+  );
+}
+
+function ProblemRow({ problem, solved }) {
+  const dc = DIFF_COLORS[problem.difficulty] || DIFF_COLORS.easy;
+
+  return (
+    <Link
+      to={`/problem/${problem._id}`}
+      className="group block glass rounded-xl p-4 sm:p-5 transition-all duration-200 hover:bg-white/[0.04] hover:border-white/[0.1]"
+      style={{ borderColor: 'rgba(255,255,255,0.06)' }}
+    >
+      {/* Desktop */}
+      <div className="hidden lg:grid grid-cols-12 gap-4 items-center">
+        {/* Status */}
+        <div className="col-span-1">
+          {solved ? (
+            <CheckCircle size={18} className="text-green-400" />
+          ) : (
+            <div className="w-[18px] h-[18px] rounded-full" style={{ border: '2px solid rgba(255,255,255,0.1)' }} />
+          )}
+        </div>
+
+        {/* Title */}
+        <div className="col-span-5">
+          <span className="text-[#f0f0f5] font-medium group-hover:text-[#6366f1] transition-colors">
+            {problem.title}
+          </span>
+        </div>
+
+        {/* Difficulty */}
+        <div className="col-span-2">
+          <span className="inline-flex px-2.5 py-1 rounded-md text-xs font-semibold capitalize" style={{ background: dc.bg, color: dc.text, border: `1px solid ${dc.border}` }}>
+            {problem.difficulty}
+          </span>
+        </div>
+
+        {/* Tag */}
+        <div className="col-span-2">
+          <span className="text-xs text-[#8888a0] capitalize">{TAG_LABELS[problem.tags] || problem.tags}</span>
+        </div>
+
+        {/* Action */}
+        <div className="col-span-2 flex justify-end">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6366f1] opacity-0 group-hover:opacity-100 transition-opacity">
+            {solved ? 'Revisit' : 'Solve'} <ArrowRight size={14} />
+          </span>
+        </div>
+      </div>
+
+      {/* Mobile */}
+      <div className="lg:hidden flex items-start gap-3">
+        <div className="pt-0.5">
+          {solved ? (
+            <CheckCircle size={18} className="text-green-400" />
+          ) : (
+            <div className="w-[18px] h-[18px] rounded-full" style={{ border: '2px solid rgba(255,255,255,0.1)' }} />
+          )}
+        </div>
+        <div className="flex-1 min-w-0">
+          <span className="text-[#f0f0f5] font-medium text-sm block mb-2 group-hover:text-[#6366f1] transition-colors">
+            {problem.title}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-semibold capitalize" style={{ background: dc.bg, color: dc.text }}>
+              {problem.difficulty}
+            </span>
+            <span className="inline-flex px-2 py-0.5 rounded text-[10px] text-[#8888a0] capitalize" style={{ background: 'rgba(255,255,255,0.04)' }}>
+              {TAG_LABELS[problem.tags] || problem.tags}
+            </span>
+          </div>
+        </div>
+        <ArrowRight size={16} className="text-[#555566] group-hover:text-[#6366f1] transition-colors mt-1 shrink-0" />
+      </div>
+    </Link>
+  );
+}
+
+function PaginationBtn({ children, active, disabled, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className="h-9 min-w-9 px-2.5 rounded-lg text-sm font-medium transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center"
+      style={active ? {
+        background: 'linear-gradient(135deg, #3b82f6, #6366f1)',
+        color: '#fff',
+        boxShadow: '0 4px 12px rgba(99,102,241,0.3)',
+      } : {
+        background: 'rgba(255,255,255,0.03)',
+        color: '#8888a0',
+        border: '1px solid rgba(255,255,255,0.06)',
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 export default Homepage;
-
-
-

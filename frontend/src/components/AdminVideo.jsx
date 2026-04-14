@@ -2,34 +2,19 @@
 import { useEffect, useState } from 'react';
 import axiosClient from '../utils/axiosClient'
 import { NavLink } from 'react-router';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Alert } from "@/components/ui/alert";
-import { Spinner } from "@/components/ui/spinner";
-import { 
-  Card, 
-  CardContent, 
-  CardHeader, 
-  CardTitle,
-  CardDescription 
-} from "@/components/ui/card";
-import { 
-  Video, 
-  Upload, 
-  Trash2, 
-  AlertCircle, 
-  Shield, 
-  Search, 
+import {
+  Video,
+  Upload,
+  Trash2,
+  AlertCircle,
+  Shield,
+  Search,
   Filter,
-  Eye,
-  Plus,
-  ChevronRight,
-  Sparkles,
   Terminal,
   CloudUpload,
   Film
 } from "lucide-react";
+import Navbar from '../components/Navbar';
 
 const AdminVideo = () => {
   const [problems, setProblems] = useState([]);
@@ -56,7 +41,7 @@ const AdminVideo = () => {
 
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this video?')) return;
-    
+
     try {
       await axiosClient.delete(`/video/delete/${id}`);
       setProblems(problems.filter(problem => problem._id !== id));
@@ -73,71 +58,73 @@ const AdminVideo = () => {
 
   const getDifficultyColor = (difficulty) => {
     switch (difficulty?.toLowerCase()) {
-      case 'easy': return 'text-emerald-400 bg-emerald-900/30 border-emerald-800';
-      case 'medium': return 'text-amber-400 bg-amber-900/30 border-amber-800';
-      case 'hard': return 'text-rose-400 bg-rose-900/30 border-rose-800';
-      default: return 'text-slate-400 bg-slate-800/50 border-slate-700';
+      case 'easy': return 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20';
+      case 'medium': return 'text-amber-400 bg-amber-500/10 border border-amber-500/20';
+      case 'hard': return 'text-rose-400 bg-rose-500/10 border border-rose-500/20';
+      default: return 'text-[#8888a0]';
     }
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#121212] relative overflow-hidden">
+      <div className="min-h-screen font-inter relative overflow-hidden" style={{ background: '#0a0a0f' }}>
+        <Navbar className="font-inter" />
         <div className="fixed inset-0 opacity-10 pointer-events-none">
           <div className="absolute inset-0" style={{
-            backgroundImage: `linear-gradient(to right, rgba(120, 119, 198, 0.1) 1px, transparent 1px),
-                             linear-gradient(to bottom, rgba(120, 119, 198, 0.1) 1px, transparent 1px)`,
+            backgroundImage: `linear-gradient(to right, rgba(99, 102, 241, 0.07) 1px, transparent 1px),
+                             linear-gradient(to bottom, rgba(99, 102, 241, 0.07) 1px, transparent 1px)`,
             backgroundSize: '50px 50px'
           }} />
         </div>
-        
+
         <div className="container mx-auto px-6 py-8 flex flex-col items-center justify-center min-h-screen">
           <div className="relative">
-            <div className="absolute -inset-4 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full blur-xl opacity-20 animate-pulse" />
-            <Spinner className="h-16 w-16 text-purple-400 relative z-10" />
+            <div className="absolute -inset-4 rounded-full blur-xl opacity-20 animate-pulse" style={{ background: 'linear-gradient(135deg, #6366f1, #a855f7)' }} />
+            <div className="h-16 w-16 animate-spin rounded-full border-4 border-[#6366f1] border-t-transparent relative z-10" />
           </div>
-          <p className="mt-6 text-slate-400 text-lg">Loading video management...</p>
+          <p className="mt-6 text-[#8888a0] text-lg">Loading video management...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#121212] relative overflow-hidden">
+    <div className="min-h-screen font-inter relative overflow-hidden" style={{ background: '#0a0a0f' }}>
+      <Navbar className="font-inter" />
       {/* Animated Background */}
       <div className="fixed inset-0 opacity-10 pointer-events-none">
         <div className="absolute inset-0" style={{
-          backgroundImage: `linear-gradient(to right, rgba(120, 119, 198, 0.1) 1px, transparent 1px),
-                           linear-gradient(to bottom, rgba(120, 119, 198, 0.1) 1px, transparent 1px)`,
+          backgroundImage: `linear-gradient(to right, rgba(99, 102, 241, 0.07) 1px, transparent 1px),
+                           linear-gradient(to bottom, rgba(99, 102, 241, 0.07) 1px, transparent 1px)`,
           backgroundSize: '50px 50px'
         }} />
-        <div className="absolute top-1/4 -left-10 w-72 h-72 bg-purple-500/5 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-1/4 -right-10 w-80 h-80 bg-blue-500/5 rounded-full blur-3xl animate-pulse delay-1000" />
+        <div className="absolute top-1/4 -left-10 w-72 h-72 bg-[#6366f1]/5 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-1/4 -right-10 w-80 h-80 bg-[#3b82f6]/5 rounded-full blur-3xl animate-pulse delay-1000" />
       </div>
 
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-slate-800/50 bg-[#121212]/95 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 w-full backdrop-blur-xl" style={{ background: 'rgba(10,10,15,0.95)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
         <div className="container mx-auto px-6 py-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="p-2.5 rounded-xl bg-gradient-to-br from-purple-500 to-pink-600 shadow-lg shadow-purple-500/20">
+              <div className="p-2.5 rounded-xl" style={{ background: 'linear-gradient(135deg, #6366f1, #a855f7)' }}>
                 <Film className="h-6 w-6 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 bg-clip-text text-transparent">
+                <h1 className="text-2xl font-bold bg-gradient-to-r from-[#6366f1] via-[#a855f7] to-[#6366f1] bg-clip-text text-transparent">
                   Video Management
                 </h1>
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-[#8888a0]">
                   Upload and manage video explanations
                 </p>
               </div>
             </div>
-            
+
             <div className="flex items-center gap-3">
-              <Badge className="bg-gradient-to-r from-purple-500/20 to-pink-500/20 text-purple-300 border-purple-800">
-                <Video className="h-3 w-3 mr-1" />
+              <span className="px-3 py-1.5 rounded-lg text-sm text-[#8888a0]" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <Video className="h-3 w-3 mr-1 inline" />
                 {problems.length} Problems
-              </Badge>
+              </span>
             </div>
           </div>
         </div>
@@ -145,212 +132,214 @@ const AdminVideo = () => {
 
       <div className="container mx-auto px-6 py-8 max-w-7xl relative z-10">
         {/* Stats and Search Card */}
-        <Card className="bg-slate-900/50 border-slate-800/50 shadow-xl shadow-purple-500/5 backdrop-blur-sm mb-8">
-          <CardContent className="p-6">
+        <div className="glass rounded-2xl mb-8">
+          <div className="p-6">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="space-y-2">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/30">
-                    <CloudUpload className="h-5 w-5 text-purple-400" />
+                  <div className="p-2 rounded-lg" style={{ background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.2)' }}>
+                    <CloudUpload className="h-5 w-5 text-[#6366f1]" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-white">Video Content Management</h3>
-                    <p className="text-sm text-slate-400">Upload video explanations for coding problems</p>
+                    <h3 className="text-lg font-semibold text-[#f0f0f5]">Video Content Management</h3>
+                    <p className="text-sm text-[#8888a0]">Upload video explanations for coding problems</p>
                   </div>
                 </div>
               </div>
-              
+
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="relative flex-1 min-w-[200px]">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-500" />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#555566]" />
                   <input
                     type="text"
                     placeholder="Search problems..."
-                    className="w-full bg-slate-800/50 border border-slate-700 text-white rounded-lg pl-10 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-purple-500/50"
+                    className="w-full pl-10 pr-4 px-3 py-2.5 rounded-xl text-sm text-[#f0f0f5] placeholder:text-[#555566] outline-none focus:ring-2 focus:ring-[#6366f1]/40"
+                    style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                   />
                 </div>
-                
-                <Button 
-                  variant="outline" 
-                  className="border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white"
+
+                <button
+                  className="flex items-center gap-2 px-4 py-2.5 text-[#8888a0] rounded-xl transition-colors hover:text-[#f0f0f5]"
+                  style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
                   onClick={fetchProblems}
                 >
-                  <Filter className="h-4 w-4 mr-2" />
+                  <Filter className="h-4 w-4" />
                   Refresh
-                </Button>
+                </button>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Error Alert */}
         {error && (
-          <Alert className="mb-6 bg-gradient-to-r from-rose-900/30 to-red-900/30 border-rose-800/50 backdrop-blur-sm">
-            <AlertCircle className="h-5 w-5 text-rose-400" />
+          <div className="mb-6 rounded-xl p-4 flex items-start gap-3" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}>
+            <AlertCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
             <div>
-              <h4 className="font-semibold text-rose-300">Error Loading Problems</h4>
-              <p className="text-rose-400 text-sm mt-1">{error.response?.data?.error || error}</p>
+              <h4 className="font-semibold text-red-300">Error Loading Problems</h4>
+              <p className="text-red-400 text-sm mt-1">{error.response?.data?.error || error}</p>
             </div>
-          </Alert>
+          </div>
         )}
 
         {/* Problems Table */}
-        <Card className="bg-slate-900/50 border-slate-800/50 shadow-xl shadow-purple-500/5 backdrop-blur-sm overflow-hidden">
-          <CardHeader className="border-b border-slate-800/50">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500/20 to-pink-500/20">
-                  <Terminal className="h-5 w-5 text-purple-400" />
-                </div>
-                <div>
-                  <CardTitle className="text-white">Available Problems</CardTitle>
-                  <CardDescription className="text-slate-400">
-                    Select a problem to upload or manage video content
-                  </CardDescription>
-                </div>
+        <div className="glass rounded-2xl overflow-hidden">
+          <div className="flex items-center justify-between p-6" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg" style={{ background: 'rgba(99,102,241,0.1)' }}>
+                <Terminal className="h-5 w-5 text-[#6366f1]" />
               </div>
-              <Badge variant="outline" className="border-purple-800 text-purple-300">
-                {filteredProblems.length} of {problems.length} shown
-              </Badge>
+              <div>
+                <h3 className="text-[#f0f0f5] font-semibold">Available Problems</h3>
+                <p className="text-sm text-[#8888a0]">Select a problem to upload or manage video content</p>
+              </div>
             </div>
-          </CardHeader>
-          <CardContent className="p-0">
+            <span className="px-3 py-1.5 rounded-lg text-xs text-[#8888a0]" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              {filteredProblems.length} of {problems.length} shown
+            </span>
+          </div>
+          <div className="p-0">
             <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-b border-slate-800/50 hover:bg-transparent">
-                    <TableHead className="text-slate-400 font-semibold py-4 w-16">#</TableHead>
-                    <TableHead className="text-slate-400 font-semibold py-4 min-w-[300px]">Problem Title</TableHead>
-                    <TableHead className="text-slate-400 font-semibold py-4 w-32">Difficulty</TableHead>
-                    <TableHead className="text-slate-400 font-semibold py-4 w-40">Category</TableHead>
-                    <TableHead className="text-slate-400 font-semibold py-4 w-48 text-right">Video Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+              <table className="w-full">
+                <thead>
+                  <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                    <th className="text-left text-[#555566] font-semibold py-4 px-6 w-16">#</th>
+                    <th className="text-left text-[#555566] font-semibold py-4 px-6 min-w-[300px]">Problem Title</th>
+                    <th className="text-left text-[#555566] font-semibold py-4 px-6 w-32">Difficulty</th>
+                    <th className="text-left text-[#555566] font-semibold py-4 px-6 w-40">Category</th>
+                    <th className="text-right text-[#555566] font-semibold py-4 px-6 w-48">Video Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
                   {filteredProblems.length === 0 ? (
-                    <TableRow className="border-b border-slate-800/50 hover:bg-slate-800/30">
-                      <TableCell colSpan={5} className="py-12 text-center">
+                    <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                      <td colSpan={5} className="py-12 text-center">
                         <div className="flex flex-col items-center justify-center">
-                          <div className="p-4 rounded-full bg-slate-800/50 mb-4">
-                            <Search className="h-8 w-8 text-slate-500" />
+                          <div className="p-4 rounded-full mb-4" style={{ background: 'rgba(255,255,255,0.04)' }}>
+                            <Search className="h-8 w-8 text-[#555566]" />
                           </div>
-                          <h3 className="text-lg font-semibold text-white mb-2">No problems found</h3>
-                          <p className="text-slate-400">
+                          <h3 className="text-lg font-semibold text-[#f0f0f5] mb-2">No problems found</h3>
+                          <p className="text-[#8888a0]">
                             {searchTerm ? `No results for "${searchTerm}"` : 'No problems available'}
                           </p>
                         </div>
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   ) : (
                     filteredProblems.map((problem, index) => (
-                      <TableRow 
-                        key={problem._id} 
-                        className="border-b border-slate-800/50 hover:bg-slate-800/30 transition-colors group"
+                      <tr
+                        key={problem._id}
+                        className="group transition-colors hover:bg-white/[0.02]"
+                        style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}
                       >
-                        <TableCell className="py-4">
+                        <td className="py-4 px-6">
                           <div className="flex items-center">
-                            <div className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-800/50 text-slate-400 font-mono">
+                            <div className="w-8 h-8 flex items-center justify-center rounded-lg text-[#555566] font-mono" style={{ background: 'rgba(255,255,255,0.04)' }}>
                               {index + 1}
                             </div>
                           </div>
-                        </TableCell>
-                        <TableCell className="py-4">
+                        </td>
+                        <td className="py-4 px-6">
                           <div className="space-y-1">
-                            <div className="text-white font-medium group-hover:text-purple-300 transition-colors">
+                            <div className="text-[#f0f0f5] font-medium group-hover:text-[#818cf8] transition-colors">
                               {problem.title}
                             </div>
-                            <div className="text-xs text-slate-500 truncate max-w-md">
+                            <div className="text-xs text-[#555566] truncate max-w-md">
                               ID: {problem._id}
                             </div>
                           </div>
-                        </TableCell>
-                        <TableCell className="py-4">
-                          <Badge className={`${getDifficultyColor(problem.difficulty)} font-medium`}>
+                        </td>
+                        <td className="py-4 px-6">
+                          <span className={`px-2.5 py-1 rounded-lg text-xs font-medium ${getDifficultyColor(problem.difficulty)}`}>
                             {problem.difficulty || 'N/A'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="py-4">
-                          <Badge variant="outline" className="border-slate-700 text-slate-300 bg-slate-800/30">
+                          </span>
+                        </td>
+                        <td className="py-4 px-6">
+                          <span className="px-2.5 py-1 rounded-lg text-xs text-[#8888a0]" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
                             {problem.tags || 'N/A'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="py-4">
+                          </span>
+                        </td>
+                        <td className="py-4 px-6">
                           <div className="flex items-center justify-end gap-2">
                             <NavLink to={`/admin/upload/${problem._id}`}>
-                              <Button 
-                                className="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white shadow-lg shadow-blue-500/25"
-                                size="sm"
+                              <button
+                                className="flex items-center gap-2 px-3 py-1.5 text-white rounded-xl text-sm"
+                                style={{ background: 'linear-gradient(135deg, #3b82f6, #6366f1)' }}
                               >
-                                <Upload className="h-3.5 w-3.5 mr-2" />
+                                <Upload className="h-3.5 w-3.5" />
                                 Upload Video
-                              </Button>
+                              </button>
                             </NavLink>
-                            <Button 
-                              variant="ghost"
-                              size="sm"
+                            <button
                               onClick={() => handleDelete(problem._id)}
-                              className="text-slate-400 hover:text-rose-400 hover:bg-rose-500/10"
+                              className="p-1.5 text-[#555566] hover:text-red-400 rounded-lg transition-colors"
+                              style={{ background: 'rgba(255,255,255,0.02)' }}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
+                            </button>
                           </div>
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                      </tr>
                     ))
                   )}
-                </TableBody>
-              </Table>
+                </tbody>
+              </table>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Help Card */}
         {filteredProblems.length > 0 && (
           <div className="mt-8">
-            <Card className="bg-gradient-to-r from-purple-500/5 via-pink-500/5 to-purple-500/5 border-purple-500/20 backdrop-blur-sm">
-              <CardContent className="p-6">
-                <div className="flex items-start gap-4">
-                  <div className="p-3 rounded-lg bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/30 flex-shrink-0">
-                    <Shield className="h-6 w-6 text-purple-400" />
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="text-lg font-semibold text-white mb-2">Video Management Guidelines</h4>
-                    <div className="grid md:grid-cols-3 gap-4">
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 w-2 rounded-full bg-blue-500" />
-                          <span className="text-sm font-medium text-blue-400">Upload Video</span>
-                        </div>
-                        <p className="text-sm text-slate-400">Upload video explanations for each problem. Supported formats: MP4, WebM</p>
+            <div className="glass rounded-2xl p-6" style={{ background: 'rgba(99,102,241,0.03)', border: '1px solid rgba(99,102,241,0.12)' }}>
+              <div className="flex items-start gap-4">
+                <div className="p-3 rounded-lg flex-shrink-0" style={{ background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.2)' }}>
+                  <Shield className="h-6 w-6 text-[#6366f1]" />
+                </div>
+                <div className="flex-1">
+                  <h4 className="text-lg font-semibold text-[#f0f0f5] mb-2">Video Management Guidelines</h4>
+                  <div className="grid md:grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <div className="h-2 w-2 rounded-full bg-blue-500" />
+                        <span className="text-sm font-medium text-blue-400">Upload Video</span>
                       </div>
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 w-2 rounded-full bg-emerald-500" />
-                          <span className="text-sm font-medium text-emerald-400">Preview Content</span>
-                        </div>
-                        <p className="text-sm text-slate-400">Always preview videos before publishing to ensure quality</p>
+                      <p className="text-sm text-[#8888a0]">Upload video explanations for each problem. Supported formats: MP4, WebM</p>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <div className="h-2 w-2 rounded-full bg-emerald-500" />
+                        <span className="text-sm font-medium text-emerald-400">Preview Content</span>
                       </div>
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 w-2 rounded-full bg-rose-500" />
-                          <span className="text-sm font-medium text-rose-400">Delete Carefully</span>
-                        </div>
-                        <p className="text-sm text-slate-400">Deleted videos cannot be recovered. Confirm before deletion</p>
+                      <p className="text-sm text-[#8888a0]">Always preview videos before publishing to ensure quality</p>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <div className="h-2 w-2 rounded-full bg-rose-500" />
+                        <span className="text-sm font-medium text-rose-400">Delete Carefully</span>
                       </div>
+                      <p className="text-sm text-[#8888a0]">Deleted videos cannot be recovered. Confirm before deletion</p>
                     </div>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           </div>
         )}
       </div>
+
+      <style jsx global>{`
+        .glass {
+          background: rgba(255,255,255,0.03);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          border: 1px solid rgba(255,255,255,0.06);
+        }
+      `}</style>
     </div>
   );
 };
 
 export default AdminVideo;
-
-

@@ -19,9 +19,7 @@ const SubmitCode = async (req,res)=>{
       if(!userId||!code||!problemId||!language)
         return res.status(400).send("Some field missing");
 
-      if(language==='cpp')
-        language='c++'
-      
+      if(language==='cpp') language='c++';
       console.log(language);
 
       //Fetch the problem from database

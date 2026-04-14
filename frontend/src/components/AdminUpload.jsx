@@ -1,243 +1,32 @@
-// import { useParams } from 'react-router';
-// import React, { useState } from 'react';
-// import { useForm } from 'react-hook-form';
-// import axios from 'axios';
-// import axiosClient from '../utils/axiosClient'
-// import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-// import { Input } from "@/components/ui/input";
-// import { Label } from "@/components/ui/label";
-// import { Button } from "@/components/ui/button";
-// import { Alert } from "@/components/ui/alert";
-// import { Progress } from "@/components/ui/progress";
-
-// function AdminUpload(){
-    
-//     const {problemId}  = useParams();
-    
-//     const [uploading, setUploading] = useState(false);
-//     const [uploadProgress, setUploadProgress] = useState(0);
-//     const [uploadedVideo, setUploadedVideo] = useState(null);
-    
-//       const {
-//         register,
-//         handleSubmit,
-//         watch,
-//         formState: { errors },
-//         reset,
-//         setError,
-//         clearErrors
-//       } = useForm();
-    
-//       const selectedFile = watch('videoFile')?.[0];
-    
-//       // Upload video to Cloudinary
-//       const onSubmit = async (data) => {
-//         const file = data.videoFile[0];
-        
-//         setUploading(true);
-//         setUploadProgress(0);
-//         clearErrors();
-    
-//         try {
-//           // Step 1: Get upload signature from backend
-//           const signatureResponse = await axiosClient.get(`/video/create/${problemId}`);
-//           const { signature, timestamp, public_id, api_key, cloud_name, upload_url } = signatureResponse.data;
-    
-//           // Step 2: Create FormData for Cloudinary upload
-//           const formData = new FormData();
-//           formData.append('file', file);
-//           formData.append('signature', signature);
-//           formData.append('timestamp', timestamp);
-//           formData.append('public_id', public_id);
-//           formData.append('api_key', api_key);
-    
-//           // Step 3: Upload directly to Cloudinary
-//           const uploadResponse = await axios.post(upload_url, formData, {
-//             headers: {
-//               'Content-Type': 'multipart/form-data',
-//             },
-//             onUploadProgress: (progressEvent) => {
-//               const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-//               setUploadProgress(progress);
-//             },
-//           });
-    
-//           const cloudinaryResult = uploadResponse.data;
-    
-//           // Step 4: Save video metadata to backend
-//           const metadataResponse = await axiosClient.post('/video/save', {
-//             problemId:problemId,
-//             cloudinaryPublicId: cloudinaryResult.public_id,
-//             secureUrl: cloudinaryResult.secure_url,
-//             duration: cloudinaryResult.duration,
-//           });
-    
-//           setUploadedVideo(metadataResponse.data.videoSolution);
-//           reset(); // Reset form after successful upload
-          
-//         } catch (err) {
-//           console.error('Upload error:', err);
-//           setError('root', {
-//             type: 'manual',
-//             message: err.response?.data?.message || 'Upload failed. Please try again.'
-//           });
-//         } finally {
-//           setUploading(false);
-//           setUploadProgress(0);
-//         }
-//       };
-    
-//       // Format file size
-//       const formatFileSize = (bytes) => {
-//         if (bytes === 0) return '0 Bytes';
-//         const k = 1024;
-//         const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-//         const i = Math.floor(Math.log(bytes) / Math.log(k));
-//         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-//       };
-    
-//       // Format duration
-//       const formatDuration = (seconds) => {
-//         const mins = Math.floor(seconds / 60);
-//         const secs = Math.floor(seconds % 60);
-//         return `${mins}:${secs.toString().padStart(2, '0')}`;
-//       };
-    
-//       return (
-//         <div className="max-w-md mx-auto p-6">
-//           <Card>
-//             <CardHeader>
-//               <CardTitle>Upload Video</CardTitle>
-//             </CardHeader>
-//             <CardContent>
-//               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-//                 {/* File Input */}
-//                 <div className="space-y-2">
-//                   <Label htmlFor="videoFile">Choose video file</Label>
-//                   <Input
-//                     id="videoFile"
-//                     type="file"
-//                     accept="video/*"
-//                     {...register('videoFile', {
-//                       required: 'Please select a video file',
-//                       validate: {
-//                         isVideo: (files) => {
-//                           if (!files || !files[0]) return 'Please select a video file';
-//                           const file = files[0];
-//                           return file.type.startsWith('video/') || 'Please select a valid video file';
-//                         },
-//                         fileSize: (files) => {
-//                           if (!files || !files[0]) return true;
-//                           const file = files[0];
-//                           const maxSize = 100 * 1024 * 1024; // 100MB
-//                           return file.size <= maxSize || 'File size must be less than 100MB';
-//                         }
-//                       }
-//                     })}
-//                     className={errors.videoFile ? 'border-destructive' : ''}
-//                     disabled={uploading}
-//                   />
-//                   {errors.videoFile && (
-//                     <span className="text-destructive text-sm">{errors.videoFile.message}</span>
-//                   )}
-//                 </div>
-    
-//                 {/* Selected File Info */}
-//                 {selectedFile && (
-//                   <Alert>
-//                     <div>
-//                       <h3 className="font-bold">Selected File:</h3>
-//                       <p className="text-sm">{selectedFile.name}</p>
-//                       <p className="text-sm">Size: {formatFileSize(selectedFile.size)}</p>
-//                     </div>
-//                   </Alert>
-//                 )}
-    
-//                 {/* Upload Progress */}
-//                 {uploading && (
-//                   <div className="space-y-2">
-//                     <div className="flex justify-between text-sm">
-//                       <span>Uploading...</span>
-//                       <span>{uploadProgress}%</span>
-//                     </div>
-//                     <Progress value={uploadProgress} />
-//                   </div>
-//                 )}
-    
-//                 {/* Error Message */}
-//                 {errors.root && (
-//                   <Alert variant="destructive">
-//                     <span>{errors.root.message}</span>
-//                   </Alert>
-//                 )}
-    
-//                 {/* Success Message */}
-//                 {uploadedVideo && (
-//                   <Alert variant="success">
-//                     <div>
-//                       <h3 className="font-bold">Upload Successful!</h3>
-//                       <p className="text-sm">Duration: {formatDuration(uploadedVideo.duration)}</p>
-//                       <p className="text-sm">Uploaded: {new Date(uploadedVideo.uploadedAt).toLocaleString()}</p>
-//                     </div>
-//                   </Alert>
-//                 )}
-//               </form>
-//             </CardContent>
-//             <CardFooter className="justify-end">
-//               <Button
-//                 type="submit"
-//                 disabled={uploading}
-//                 onClick={handleSubmit(onSubmit)}
-//               >
-//                 {uploading ? 'Uploading...' : 'Upload Video'}
-//               </Button>
-//             </CardFooter>
-//           </Card>
-//         </div>
-//     );
-// }
-
-
-// export default AdminUpload;
-
 import { useParams } from 'react-router';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
 import axiosClient from '../utils/axiosClient'
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Alert } from "@/components/ui/alert";
-import { Progress } from "@/components/ui/progress";
-import { 
-  Upload, 
-  Film, 
-  AlertCircle, 
-  CheckCircle, 
-  Cloud, 
-  Video, 
-  Clock, 
-  File, 
+import {
+  Upload,
+  Film,
+  AlertCircle,
+  CheckCircle,
+  Video,
+  Clock,
+  File,
   Shield,
-  Sparkles,
   Loader2,
   X,
-  ChevronRight,
   CloudUpload,
   FileVideo
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import Navbar from '../components/Navbar';
 
 function AdminUpload(){
-    
+
     const {problemId}  = useParams();
-    
+
     const [uploading, setUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [uploadedVideo, setUploadedVideo] = useState(null);
-    
+
       const {
         register,
         handleSubmit,
@@ -247,22 +36,22 @@ function AdminUpload(){
         setError,
         clearErrors
       } = useForm();
-    
+
       const selectedFile = watch('videoFile')?.[0];
-    
+
       // Upload video to Cloudinary
       const onSubmit = async (data) => {
         const file = data.videoFile[0];
-        
+
         setUploading(true);
         setUploadProgress(0);
         clearErrors();
-    
+
         try {
           // Step 1: Get upload signature from backend
           const signatureResponse = await axiosClient.get(`/video/create/${problemId}`);
           const { signature, timestamp, public_id, api_key, cloud_name, upload_url } = signatureResponse.data;
-    
+
           // Step 2: Create FormData for Cloudinary upload
           const formData = new FormData();
           formData.append('file', file);
@@ -270,7 +59,7 @@ function AdminUpload(){
           formData.append('timestamp', timestamp);
           formData.append('public_id', public_id);
           formData.append('api_key', api_key);
-    
+
           // Step 3: Upload directly to Cloudinary
           const uploadResponse = await axios.post(upload_url, formData, {
             headers: {
@@ -281,9 +70,9 @@ function AdminUpload(){
               setUploadProgress(progress);
             },
           });
-    
+
           const cloudinaryResult = uploadResponse.data;
-    
+
           // Step 4: Save video metadata to backend
           const metadataResponse = await axiosClient.post('/video/save', {
             problemId:problemId,
@@ -291,10 +80,10 @@ function AdminUpload(){
             secureUrl: cloudinaryResult.secure_url,
             duration: cloudinaryResult.duration,
           });
-    
+
           setUploadedVideo(metadataResponse.data.videoSolution);
           reset(); // Reset form after successful upload
-          
+
         } catch (err) {
           console.error('Upload error:', err);
           setError('root', {
@@ -306,7 +95,7 @@ function AdminUpload(){
           setUploadProgress(0);
         }
       };
-    
+
       // Format file size
       const formatFileSize = (bytes) => {
         if (bytes === 0) return '0 Bytes';
@@ -315,49 +104,50 @@ function AdminUpload(){
         const i = Math.floor(Math.log(bytes) / Math.log(k));
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
       };
-    
+
       // Format duration
       const formatDuration = (seconds) => {
         const mins = Math.floor(seconds / 60);
         const secs = Math.floor(seconds % 60);
         return `${mins}:${secs.toString().padStart(2, '0')}`;
       };
-    
+
       return (
-        <div className="min-h-screen bg-[#121212] relative overflow-hidden">
+        <div className="min-h-screen font-inter relative overflow-hidden" style={{ background: '#0a0a0f' }}>
+          <Navbar className="font-inter" />
           {/* Animated Background */}
           <div className="fixed inset-0 opacity-10 pointer-events-none">
             <div className="absolute inset-0" style={{
-              backgroundImage: `linear-gradient(to right, rgba(120, 119, 198, 0.1) 1px, transparent 1px),
-                               linear-gradient(to bottom, rgba(120, 119, 198, 0.1) 1px, transparent 1px)`,
+              backgroundImage: `linear-gradient(to right, rgba(99, 102, 241, 0.07) 1px, transparent 1px),
+                               linear-gradient(to bottom, rgba(99, 102, 241, 0.07) 1px, transparent 1px)`,
               backgroundSize: '50px 50px'
             }} />
-            <div className="absolute top-1/4 -left-10 w-72 h-72 bg-purple-500/5 rounded-full blur-3xl animate-pulse" />
-            <div className="absolute bottom-1/4 -right-10 w-80 h-80 bg-blue-500/5 rounded-full blur-3xl animate-pulse delay-1000" />
+            <div className="absolute top-1/4 -left-10 w-72 h-72 bg-[#6366f1]/5 rounded-full blur-3xl animate-pulse" />
+            <div className="absolute bottom-1/4 -right-10 w-80 h-80 bg-[#3b82f6]/5 rounded-full blur-3xl animate-pulse delay-1000" />
           </div>
 
           {/* Header */}
-          <header className="sticky top-0 z-50 w-full border-b border-slate-800/50 bg-[#121212]/95 backdrop-blur-xl">
+          <header className="sticky top-0 z-50 w-full backdrop-blur-xl" style={{ background: 'rgba(10,10,15,0.95)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
             <div className="container mx-auto px-6 py-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="p-2.5 rounded-xl bg-gradient-to-br from-purple-500 to-pink-600 shadow-lg shadow-purple-500/20">
+                  <div className="p-2.5 rounded-xl" style={{ background: 'linear-gradient(135deg, #6366f1, #a855f7)' }}>
                     <CloudUpload className="h-6 w-6 text-white" />
                   </div>
                   <div>
-                    <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 bg-clip-text text-transparent">
+                    <h1 className="text-2xl font-bold bg-gradient-to-r from-[#6366f1] via-[#a855f7] to-[#6366f1] bg-clip-text text-transparent">
                       Upload Video Solution
                     </h1>
-                    <p className="text-sm text-slate-400">
+                    <p className="text-sm text-[#8888a0]">
                       Problem ID: {problemId?.slice(0, 8)}...
                     </p>
                   </div>
                 </div>
-                
-                <Badge className="bg-gradient-to-r from-purple-500/20 to-pink-500/20 text-purple-300 border-purple-800">
-                  <Shield className="h-3 w-3 mr-1" />
+
+                <span className="px-3 py-1.5 rounded-lg text-sm text-[#8888a0]" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  <Shield className="h-3 w-3 mr-1 inline" />
                   Admin Access
-                </Badge>
+                </span>
               </div>
             </div>
           </header>
@@ -366,30 +156,32 @@ function AdminUpload(){
             <div className="grid md:grid-cols-3 gap-8">
               {/* Main Upload Card */}
               <div className="md:col-span-2">
-                <Card className="bg-slate-900/50 border-slate-800/50 shadow-xl shadow-purple-500/5 backdrop-blur-sm overflow-hidden">
-                  <CardHeader className="border-b border-slate-800/50">
+                <div className="glass rounded-2xl overflow-hidden">
+                  <div className="p-6" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                     <div className="flex items-center gap-3">
-                      <div className="p-2.5 rounded-lg bg-gradient-to-br from-purple-500/20 to-pink-500/20">
-                        <Film className="h-6 w-6 text-purple-400" />
+                      <div className="p-2.5 rounded-lg" style={{ background: 'rgba(99,102,241,0.15)' }}>
+                        <Film className="h-6 w-6 text-[#6366f1]" />
                       </div>
                       <div>
-                        <CardTitle className="text-white">Upload Video Explanation</CardTitle>
-                        <p className="text-sm text-slate-400">
+                        <h3 className="text-[#f0f0f5] font-semibold">Upload Video Explanation</h3>
+                        <p className="text-sm text-[#8888a0]">
                           Upload a video solution for this coding problem
                         </p>
                       </div>
                     </div>
-                  </CardHeader>
-                  <CardContent className="p-6">
+                  </div>
+                  <div className="p-6">
                     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                       {/* File Input Area */}
                       <div className="space-y-3">
-                        <Label htmlFor="videoFile" className="text-slate-300 flex items-center gap-2">
-                          <Video className="h-4 w-4 text-purple-400" />
-                          Video File
-                        </Label>
+                        <label htmlFor="videoFile" className="text-xs font-medium text-[#8888a0] mb-1.5 block">
+                          <span className="flex items-center gap-2">
+                            <Video className="h-4 w-4 text-[#6366f1]" />
+                            Video File
+                          </span>
+                        </label>
                         <div className="relative">
-                          <Input
+                          <input
                             id="videoFile"
                             type="file"
                             accept="video/*"
@@ -409,11 +201,12 @@ function AdminUpload(){
                                 }
                               }
                             })}
-                            className={`bg-slate-900 border-2 ${errors.videoFile ? 'border-rose-500/50' : 'border-slate-700'} text-white file:text-white file:bg-slate-800 file:border-0 file:rounded-md file:px-4 file:py-2 hover:file:bg-slate-700 cursor-pointer`}
+                            className="w-full px-3 py-2.5 rounded-xl text-sm text-[#f0f0f5] file:text-[#f0f0f5] file:rounded-md file:px-4 file:py-2 file:border-0 cursor-pointer"
+                            style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid ${errors.videoFile ? 'rgba(239,68,68,0.5)' : 'rgba(255,255,255,0.08)'}` }}
                             disabled={uploading}
                           />
                           {errors.videoFile && (
-                            <div className="absolute -bottom-6 left-0 flex items-center gap-1.5 text-rose-400 text-sm">
+                            <div className="absolute -bottom-6 left-0 flex items-center gap-1.5 text-red-400 text-sm">
                               <AlertCircle className="h-3.5 w-3.5" />
                               {errors.videoFile.message}
                             </div>
@@ -423,22 +216,22 @@ function AdminUpload(){
 
                       {/* Selected File Preview */}
                       {selectedFile && (
-                        <div className="rounded-xl border-2 border-slate-800/50 bg-slate-900/50 p-5">
+                        <div className="rounded-xl p-5" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
                           <div className="flex items-center gap-4">
-                            <div className="p-3 rounded-lg bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/30">
-                              <FileVideo className="h-6 w-6 text-purple-400" />
+                            <div className="p-3 rounded-lg" style={{ background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.2)' }}>
+                              <FileVideo className="h-6 w-6 text-[#6366f1]" />
                             </div>
                             <div className="flex-1 space-y-2">
-                              <h4 className="font-semibold text-white">{selectedFile.name}</h4>
+                              <h4 className="font-semibold text-[#f0f0f5]">{selectedFile.name}</h4>
                               <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-1">
-                                  <div className="flex items-center gap-2 text-sm text-slate-400">
+                                  <div className="flex items-center gap-2 text-sm text-[#8888a0]">
                                     <File className="h-3.5 w-3.5" />
                                     Size: {formatFileSize(selectedFile.size)}
                                   </div>
                                 </div>
                                 <div className="space-y-1">
-                                  <div className="flex items-center gap-2 text-sm text-slate-400">
+                                  <div className="flex items-center gap-2 text-sm text-[#8888a0]">
                                     <Clock className="h-3.5 w-3.5" />
                                     Type: {selectedFile.type.split('/')[1].toUpperCase()}
                                   </div>
@@ -455,22 +248,27 @@ function AdminUpload(){
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                               <div className="relative">
-                                <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full blur-lg opacity-30 animate-pulse" />
-                                <Loader2 className="h-5 w-5 text-blue-400 animate-spin relative z-10" />
+                                <div className="absolute inset-0 rounded-full blur-lg opacity-30 animate-pulse" style={{ background: 'linear-gradient(135deg, #3b82f6, #6366f1)' }} />
+                                <Loader2 className="h-5 w-5 text-[#6366f1] animate-spin relative z-10" />
                               </div>
                               <div>
-                                <span className="font-medium text-white">Uploading to Cloudinary</span>
-                                <p className="text-sm text-slate-400">Processing your video...</p>
+                                <span className="font-medium text-[#f0f0f5]">Uploading to Cloudinary</span>
+                                <p className="text-sm text-[#8888a0]">Processing your video...</p>
                               </div>
                             </div>
-                            <span className="font-bold text-cyan-400">{uploadProgress}%</span>
+                            <span className="font-bold text-[#6366f1]">{uploadProgress}%</span>
                           </div>
                           <div className="space-y-2">
-                            <Progress 
-                              value={uploadProgress} 
-                              className="h-2 bg-slate-800 [&>div]:bg-gradient-to-r [&>div]:from-blue-500 [&>div]:to-cyan-500"
-                            />
-                            <div className="flex justify-between text-xs text-slate-500">
+                            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
+                              <div
+                                className="h-full rounded-full transition-all duration-300"
+                                style={{
+                                  width: `${uploadProgress}%`,
+                                  background: 'linear-gradient(135deg, #3b82f6, #6366f1)'
+                                }}
+                              />
+                            </div>
+                            <div className="flex justify-between text-xs text-[#555566]">
                               <span>Uploading</span>
                               <span>{uploadProgress === 100 ? 'Processing...' : 'In progress'}</span>
                             </div>
@@ -480,19 +278,19 @@ function AdminUpload(){
 
                       {/* Error Message */}
                       {errors.root && (
-                        <Alert className="bg-gradient-to-r from-rose-900/30 to-red-900/30 border-rose-800/50">
-                          <AlertCircle className="h-5 w-5 text-rose-400" />
+                        <div className="rounded-xl p-4 flex items-start gap-3" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}>
+                          <AlertCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
                           <div>
-                            <h4 className="font-semibold text-rose-300">Upload Failed</h4>
-                            <p className="text-rose-400 text-sm mt-1">{errors.root.message}</p>
+                            <h4 className="font-semibold text-red-300">Upload Failed</h4>
+                            <p className="text-red-400 text-sm mt-1">{errors.root.message}</p>
                           </div>
-                        </Alert>
+                        </div>
                       )}
 
                       {/* Success Message */}
                       {uploadedVideo && (
-                        <Alert className="bg-gradient-to-r from-emerald-900/30 to-teal-900/30 border-emerald-800/50">
-                          <CheckCircle className="h-5 w-5 text-emerald-400" />
+                        <div className="rounded-xl p-4 flex items-start gap-3" style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)' }}>
+                          <CheckCircle className="h-5 w-5 text-emerald-400 flex-shrink-0 mt-0.5" />
                           <div>
                             <h4 className="font-semibold text-emerald-300">Upload Successful!</h4>
                             <div className="grid grid-cols-2 gap-4 mt-2">
@@ -510,86 +308,90 @@ function AdminUpload(){
                               </div>
                             </div>
                           </div>
-                        </Alert>
+                        </div>
                       )}
                     </form>
-                  </CardContent>
-                  <CardFooter className="border-t border-slate-800/50 p-6">
+                  </div>
+                  <div className="p-6" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                     <div className="flex items-center justify-between w-full">
-                      <Button
+                      <button
                         type="button"
-                        variant="outline"
                         onClick={() => reset()}
-                        className="border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white"
+                        className="flex items-center gap-2 px-4 py-2.5 text-[#8888a0] rounded-xl transition-colors"
+                        style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
                         disabled={uploading}
                       >
-                        <X className="h-4 w-4 mr-2" />
+                        <X className="h-4 w-4" />
                         Clear
-                      </Button>
-                      <Button
+                      </button>
+                      <button
                         type="submit"
                         disabled={uploading || !selectedFile}
                         onClick={handleSubmit(onSubmit)}
-                        className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white shadow-lg shadow-purple-500/25 px-8 py-6"
+                        className="flex items-center gap-3 px-8 py-3 text-white rounded-xl font-semibold transition-all duration-300 disabled:opacity-50"
+                        style={{ background: 'linear-gradient(135deg, #3b82f6, #6366f1)' }}
                       >
                         {uploading ? (
                           <>
-                            <Loader2 className="h-5 w-5 mr-3 animate-spin" />
+                            <Loader2 className="h-5 w-5 animate-spin" />
                             Uploading...
                           </>
                         ) : (
                           <>
-                            <Upload className="h-5 w-5 mr-3" />
+                            <Upload className="h-5 w-5" />
                             Upload Video
                           </>
                         )}
-                      </Button>
+                      </button>
                     </div>
-                  </CardFooter>
-                </Card>
+                  </div>
+                </div>
               </div>
 
               {/* Info Sidebar */}
               <div className="space-y-6">
-                
-                <Card className="bg-slate-900/50 border-slate-800/50 shadow-xl shadow-purple-500/5 backdrop-blur-sm">
-                  <CardHeader>
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500/20 to-pink-500/20">
-                        <AlertCircle className="h-5 w-5 text-purple-400" />
+                <div className="glass rounded-2xl overflow-hidden">
+                  <div className="p-6">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="p-2 rounded-lg" style={{ background: 'rgba(99,102,241,0.15)' }}>
+                        <AlertCircle className="h-5 w-5 text-[#6366f1]" />
                       </div>
                       <div>
-                        <CardTitle className="text-white">Requirements</CardTitle>
-                        <p className="text-sm text-slate-400">File specifications</p>
+                        <h3 className="text-[#f0f0f5] font-semibold">Requirements</h3>
+                        <p className="text-sm text-[#8888a0]">File specifications</p>
                       </div>
                     </div>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
                     <div className="space-y-2">
-                      <Badge variant="outline" className="w-full justify-start border-slate-700 text-slate-300 bg-slate-800/30">
-                        <div className="h-2 w-2 rounded-full bg-emerald-500 mr-2" />
+                      <div className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-sm text-[#8888a0]" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                        <div className="h-2 w-2 rounded-full bg-emerald-500" />
                         Max size: 100MB
-                      </Badge>
-                      <Badge variant="outline" className="w-full justify-start border-slate-700 text-slate-300 bg-slate-800/30">
-                        <div className="h-2 w-2 rounded-full bg-emerald-500 mr-2" />
+                      </div>
+                      <div className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-sm text-[#8888a0]" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                        <div className="h-2 w-2 rounded-full bg-emerald-500" />
                         Formats: MP4, WebM, MOV
-                      </Badge>
-                      <Badge variant="outline" className="w-full justify-start border-slate-700 text-slate-300 bg-slate-800/30">
-                        <div className="h-2 w-2 rounded-full bg-emerald-500 mr-2" />
+                      </div>
+                      <div className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-sm text-[#8888a0]" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                        <div className="h-2 w-2 rounded-full bg-emerald-500" />
                         HD quality recommended
-                      </Badge>
+                      </div>
                     </div>
-                  </CardContent>
-                </Card>
-
-               
-              
+                  </div>
+                </div>
               </div>
             </div>
           </div>
+
+          <style jsx global>{`
+            .glass {
+              background: rgba(255,255,255,0.03);
+              backdrop-filter: blur(20px);
+              -webkit-backdrop-filter: blur(20px);
+              border: 1px solid rgba(255,255,255,0.06);
+            }
+          `}</style>
         </div>
       );
     }
-    
-    
+
+
     export default AdminUpload;

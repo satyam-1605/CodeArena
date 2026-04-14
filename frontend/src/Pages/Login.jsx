@@ -1,20 +1,13 @@
-
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, NavLink } from 'react-router';
+import { useNavigate, NavLink, Link } from 'react-router';
 import { loginUser } from "../authSlice";
 import { useEffect, useState } from 'react';
-
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-// import { DotScreenShader } from "@/components/ui/dot-shader-background";
-import { Eye, EyeOff, Mail, Lock, Code2, } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, Code2, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
+import { Spinner } from "@/components/ui/spinner";
 import githubLogo from '../assets/github.svg';
 import googleLogo from '../assets/google.svg';
 
@@ -56,153 +49,123 @@ function Login() {
   };
 
   return (
-    <div
-      className="relative w-full min-h-screen overflow-y-auto flex justify-center p-4"
-      style={{ backgroundColor: "#121212" }}
-    >
-      {/* Background */}
-      <div className="absolute inset-0 z-0 bg-[#121212]" />
+    <div className="relative w-full min-h-screen flex items-center justify-center p-4 font-inter overflow-hidden" style={{ background: '#0a0a0f' }}>
+      {/* Background gradient orbs */}
+      <div className="absolute w-[500px] h-[500px] rounded-full opacity-15 blur-[120px] -top-20 -left-20" style={{ background: 'radial-gradient(circle, #3b82f6 0%, transparent 70%)' }} />
+      <div className="absolute w-[400px] h-[400px] rounded-full opacity-10 blur-[100px] -bottom-20 -right-20" style={{ background: 'radial-gradient(circle, #8b5cf6 0%, transparent 70%)' }} />
 
-      {/* Dot Shader */}
-      {/* <div className="absolute inset-0 z-10 pointer-events-none">
-        <DotScreenShader />
-      </div> */}
-
-      {/* Content */}
-      <div className="relative z-20 w-full max-w-md flex flex-col items-center justify-center">
+      <div className="relative z-10 w-full max-w-md">
         {/* Logo */}
-        <div className="text-center mb-6">
-          {/* <Code2 className="h-10 w-10 text-white mx-auto mb-3" /> */}
-          <h1 className="text-5xl font-light text-white">CodeArena</h1>
-          <p className="text-white/80 text-sm mt-1">Master your coding skills</p>
+        <div className="text-center mb-8">
+          <Link to="/" className="inline-flex items-center gap-2 mb-3">
+            <Code2 className="w-8 h-8 text-[#6366f1]" />
+            <span className="text-2xl font-bold gradient-text">CodeArena</span>
+          </Link>
+          <p className="text-[#8888a0] text-sm">Sign in to continue your coding journey</p>
         </div>
 
-        <Card className="backdrop-blur-xl bg-white/10 border-white/20 shadow-2xl w-full">
-          <CardHeader>
-            <CardTitle className="text-2xl font-semibold text-white text-center">
-              Welcome Back
-            </CardTitle>
-            <p className="text-sm text-white/70 text-center">
-              Sign in to continue your coding journey
-            </p>
-          </CardHeader>
+        {/* Card */}
+        <div className="glass rounded-2xl p-8">
+          <h2 className="text-2xl font-bold text-[#f0f0f5] text-center mb-1">Welcome Back</h2>
+          <p className="text-sm text-[#555566] text-center mb-8">Enter your credentials to access your account</p>
 
-          <CardContent>
-            {/* LOGIN FORM */}
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-              {/* Email */}
-              <div>
-                <Label className="text-white flex items-center gap-2">
-                  <Mail className="h-4 w-4" /> Email
-                </Label>
-                <Input
-                  {...register("emailId")}
-                  className="bg-white/10 text-white mt-1"
-                  placeholder="Enter your email"
-                />
-                {errors.emailId && (
-                  <p className="text-red-400 text-sm">{errors.emailId.message}</p>
-                )}
-              </div>
-
-              {/* Password */}
-              <div>
-                <Label className="text-white flex items-center gap-2">
-                  <Lock className="h-4 w-4" /> Password
-                </Label>
-                <div className="relative mt-1">
-                  <Input
-                    {...register("password")}
-                    placeholder="Enter your password"
-                    type={showPassword ? "text" : "password"}
-                    className="bg-white/10 text-white pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/70"
-                  >
-                    {showPassword ? <EyeOff /> : <Eye />}
-                  </button>
-                </div>
-                <div className="text-right">
-                <NavLink
-                  to="/forgot-password"
-                  className="text-sm text-white/70 hover:text-white underline underline-offset-4 transition-colors cursor-pointer"
-                 >
-                 Forgot your password?
-                </NavLink>
-                </div>
-
-                {errors.password && (
-                  <p className="text-red-400 text-sm">{errors.password.message}</p>
-                )}
-                
-              </div>
-              
-
-              {/* Sign In */}
-              <Button
-                type="submit"
-                // className="w-full bg-white text-black hover:bg-white/90 font-semibold py-4 text-base transition-all duration-200 shadow-lg hover:shadow-xl cursor-pointer"
-                className="w-full bg-stone-200 hover:bg-stone-300 text-black font-semibold py-4 text-base transition-all duration-200 shadow-lg hover:shadow-xl cursor-pointer"
-
-                disabled={loading}
+          {/* OAuth buttons */}
+          <div className="flex gap-3 mb-6">
+            <button
+              type="button"
+              onClick={handleGoogleLogin}
+              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium text-[#f0f0f5] transition-all duration-200 hover:scale-[1.02] hover:bg-white/[0.06]"
+              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
             >
-            {loading ? (
-            <>
-              <Spinner className="mr-2" />
-                 Signing in...
-               </>
-                ) : (
-                 'Sign In'
-            )}
-            </Button>
+              <img src={googleLogo} alt="Google" className="h-5 w-5" />
+              Google
+            </button>
+            <button
+              type="button"
+              onClick={handleGithubLogin}
+              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium text-[#f0f0f5] transition-all duration-200 hover:scale-[1.02] hover:bg-white/[0.06]"
+              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+            >
+              <img src={githubLogo} alt="GitHub" className="h-5 w-5" />
+              GitHub
+            </button>
+          </div>
 
-            </form>
+          {/* Divider */}
+          <div className="flex items-center gap-3 mb-6">
+            <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.06)' }} />
+            <span className="text-xs text-[#555566] uppercase tracking-wider">or continue with email</span>
+            <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.06)' }} />
+          </div>
 
-            {/* OR DIVIDER */}
-            <div className="flex items-center gap-3 my-6">
-              <div className="flex-1 h-px bg-white/20" />
-              <span className="text-xs text-white/60 uppercase tracking-wide">
-                or
-              </span>
-              <div className="flex-1 h-px bg-white/20" />
+          {/* Form */}
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+            {/* Email */}
+            <div>
+              <label className="flex items-center gap-2 text-sm font-medium text-[#8888a0] mb-2">
+                <Mail className="h-4 w-4" /> Email
+              </label>
+              <input
+                {...register("emailId")}
+                placeholder="you@example.com"
+                className="w-full px-4 py-3 rounded-xl text-sm text-[#f0f0f5] placeholder:text-[#555566] outline-none transition-all duration-200 focus:ring-2 focus:ring-[#6366f1]/50"
+                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+              />
+              {errors.emailId && <p className="text-red-400 text-xs mt-1">{errors.emailId.message}</p>}
             </div>
 
-            {/* GOOGLE + GITHUB INLINE */}
-            <div className="flex gap-3">
-              <Button
-                type="button"
-                onClick={handleGoogleLogin}
-                className="flex-1 bg-stone-200 text-black text-2xl hover:bg-stone-300 cursor-pointer font-semibold"
-              >
-                <img src={googleLogo} alt="Google" className="h-6 w-6 mr-3" />
-                Google
-              </Button>
-
-              <Button
-                type="button"
-                onClick={handleGithubLogin}
-                className="flex-1 bg-stone-200 text-black text-2xl hover:bg-stone-300 cursor-pointer font-semibold"
-              > 
-               <img src={githubLogo} alt="GitHub" className="h-6 w-6 mr-3" />
-                GitHub
-              </Button>
+            {/* Password */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="flex items-center gap-2 text-sm font-medium text-[#8888a0]">
+                  <Lock className="h-4 w-4" /> Password
+                </label>
+                <NavLink to="/forgot-password" className="text-xs text-[#6366f1] hover:text-[#8b5cf6] transition-colors">
+                  Forgot password?
+                </NavLink>
+              </div>
+              <div className="relative">
+                <input
+                  {...register("password")}
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter your password"
+                  className="w-full px-4 py-3 pr-11 rounded-xl text-sm text-[#f0f0f5] placeholder:text-[#555566] outline-none transition-all duration-200 focus:ring-2 focus:ring-[#6366f1]/50"
+                  style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+                />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#555566] hover:text-[#8888a0] transition-colors">
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              {errors.password && <p className="text-red-400 text-xs mt-1">{errors.password.message}</p>}
             </div>
 
-            {/* Signup */}
-            <p className="text-center mt-6 text-sm text-white/70">
-              Don&apos;t have an account?{" "}
-              <NavLink to="/signup" className="text-white underline">
-                Sign Up
-              </NavLink>
-            </p>
-          </CardContent>
-        </Card>
+            {/* Submit */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-shimmer w-full py-3.5 rounded-xl text-base font-semibold text-white transition-all duration-200 hover:scale-[1.02] shadow-lg shadow-blue-500/20 disabled:opacity-50 disabled:hover:scale-100 flex items-center justify-center gap-2"
+              style={{ background: 'linear-gradient(135deg, #3b82f6, #6366f1, #8b5cf6)' }}
+            >
+              {loading ? (
+                <><Spinner className="mr-1" /> Signing in...</>
+              ) : (
+                <>Sign In <ArrowRight size={18} /></>
+              )}
+            </button>
+          </form>
 
-        <p className="text-xs text-white/60 mt-6 text-center">
-          Where thoughts take shape and code comes to life
+          {/* Signup link */}
+          <p className="text-center mt-6 text-sm text-[#555566]">
+            Don&apos;t have an account?{' '}
+            <NavLink to="/signup" className="text-[#6366f1] hover:text-[#8b5cf6] font-medium transition-colors">
+              Sign Up
+            </NavLink>
+          </p>
+        </div>
+
+        {/* Footer */}
+        <p className="text-xs text-[#555566] mt-6 text-center">
+          Where code comes alive and interviews get conquered
         </p>
       </div>
     </div>
@@ -210,5 +173,3 @@ function Login() {
 }
 
 export default Login;
-
-

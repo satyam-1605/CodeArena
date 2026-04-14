@@ -4,65 +4,35 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import axiosClient from '../utils/axiosClient';
 import { useNavigate } from 'react-router';
-import { 
-  Card, 
-  CardContent, 
-  CardHeader, 
-  CardTitle,
-  CardDescription 
-} from "@/components/ui/card";
-import { 
-  Input 
-} from "@/components/ui/input";
-import { 
-  Label 
-} from "@/components/ui/label";
-import { 
-  Textarea 
-} from "@/components/ui/textarea";
-import { 
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue 
+  SelectValue
 } from "@/components/ui/select";
-import { 
-  Button 
-} from "@/components/ui/button";
-import { 
-  Separator 
-} from "@/components/ui/separator";
-import { 
-  Badge 
-} from "@/components/ui/badge";
-import { 
-  Plus, 
-  Trash2, 
-  Code2, 
-  FileText, 
-  Settings, 
-  Play, 
+import {
+  Plus,
+  Trash2,
+  Code2,
+  FileText,
   ChevronRight,
   AlertCircle,
-  CheckCircle,
   X,
   Eye,
   EyeOff,
   Hash,
   Tag,
-  Clock,
   Cpu,
   Send,
   Sparkles,
-  Zap,
-  Layers,
   Terminal,
   Brain,
   TestTube,
   FileCode,
   Server
 } from "lucide-react";
+import Navbar from '../components/Navbar';
 
 // Updated Zod schema - tags is a single enum, not array
 const problemSchema = z.object({
@@ -164,45 +134,46 @@ function AdminPanel() {
   const tagsValue = watch('tags');
 
   return (
-    <div className="min-h-screen bg-[#121212] relative overflow-hidden">
+    <div className="min-h-screen font-inter relative overflow-hidden" style={{ background: '#0a0a0f' }}>
+      <Navbar className="font-inter" />
       {/* Animated Background */}
       <div className="fixed inset-0 opacity-10 pointer-events-none">
         <div className="absolute inset-0" style={{
-          backgroundImage: `linear-gradient(to right, rgba(120, 119, 198, 0.1) 1px, transparent 1px),
-                           linear-gradient(to bottom, rgba(120, 119, 198, 0.1) 1px, transparent 1px)`,
+          backgroundImage: `linear-gradient(to right, rgba(99, 102, 241, 0.07) 1px, transparent 1px),
+                           linear-gradient(to bottom, rgba(99, 102, 241, 0.07) 1px, transparent 1px)`,
           backgroundSize: '50px 50px'
         }} />
-        <div className="absolute top-1/4 -left-10 w-72 h-72 bg-purple-500/5 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-1/4 -right-10 w-80 h-80 bg-blue-500/5 rounded-full blur-3xl animate-pulse delay-1000" />
+        <div className="absolute top-1/4 -left-10 w-72 h-72 bg-[#6366f1]/5 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-1/4 -right-10 w-80 h-80 bg-[#3b82f6]/5 rounded-full blur-3xl animate-pulse delay-1000" />
       </div>
 
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b border-slate-800/50 bg-[#121212]/95 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 w-full backdrop-blur-xl" style={{ background: 'rgba(10,10,15,0.95)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-2.5 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg shadow-purple-500/20">
+              <div className="p-2.5 rounded-xl" style={{ background: 'linear-gradient(135deg, #3b82f6, #6366f1)' }}>
                 <Terminal className="h-6 w-6 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+                <h1 className="text-2xl font-bold bg-gradient-to-r from-[#6366f1] via-[#818cf8] to-[#3b82f6] bg-clip-text text-transparent">
                   Create Problem
                 </h1>
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-[#8888a0]">
                   Craft a new coding challenge
                 </p>
               </div>
             </div>
-            
-            <Button 
-              variant="ghost" 
-              size="sm" 
+
+            <button
+              type="button"
               onClick={() => navigate('/admin')}
-              className="gap-2 text-slate-300 hover:text-white hover:bg-slate-800/50"
+              className="flex items-center gap-2 px-4 py-2 text-[#8888a0] hover:text-[#f0f0f5] rounded-xl transition-colors"
+              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
             >
               <ChevronRight className="h-4 w-4 rotate-180" />
               Back
-            </Button>
+            </button>
           </div>
         </div>
       </header>
@@ -210,42 +181,41 @@ function AdminPanel() {
       <div className="container mx-auto px-6 py-8 max-w-6xl relative z-10">
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <div className="h-1 w-12 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full" />
-            <h2 className="text-3xl font-bold text-white">Problem Designer</h2>
+            <div className="h-1 w-12 rounded-full" style={{ background: 'linear-gradient(135deg, #3b82f6, #6366f1)' }} />
+            <h2 className="text-3xl font-bold text-[#f0f0f5]">Problem Designer</h2>
           </div>
-          <p className="text-slate-400">Design a comprehensive coding challenge with test cases and solutions</p>
+          <p className="text-[#8888a0]">Design a comprehensive coding challenge with test cases and solutions</p>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
           {/* Basic Information */}
-          <Card className="bg-slate-900/50 border-slate-800/50 shadow-2xl shadow-purple-500/5 backdrop-blur-sm">
-            <CardHeader className="border-b border-slate-800/50">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-500">
-                  <FileText className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                  <CardTitle className="text-white">Basic Information</CardTitle>
-                  <CardDescription className="text-slate-400">
-                    Define the core problem details
-                  </CardDescription>
-                </div>
+          <div className="glass rounded-2xl overflow-hidden">
+            <div className="flex items-center gap-3 p-6" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+              <div className="p-2.5 rounded-lg" style={{ background: 'linear-gradient(135deg, #3b82f6, #6366f1)' }}>
+                <FileText className="h-5 w-5 text-white" />
               </div>
-            </CardHeader>
-            <CardContent className="p-6 space-y-6">
+              <div>
+                <h3 className="text-[#f0f0f5] font-semibold">Basic Information</h3>
+                <p className="text-sm text-[#8888a0]">Define the core problem details</p>
+              </div>
+            </div>
+            <div className="p-6 space-y-6">
               <div className="grid md:grid-cols-2 gap-6">
                 {/* Title */}
                 <div className="space-y-3">
-                  <Label htmlFor="title" className="text-slate-300 flex items-center gap-2">
-                    <Hash className="h-4 w-4 text-cyan-400" />
-                    Problem Title
-                  </Label>
+                  <label htmlFor="title" className="text-xs font-medium text-[#8888a0] mb-1.5 block">
+                    <span className="flex items-center gap-2">
+                      <Hash className="h-4 w-4 text-[#6366f1]" />
+                      Problem Title
+                    </span>
+                  </label>
                   <div className="relative">
-                    <Input
+                    <input
                       id="title"
                       {...register('title')}
                       placeholder="e.g., Two Sum"
-                      className={`bg-slate-900 border-2 ${errors.title ? 'border-red-500/50' : 'border-slate-700'} text-white placeholder:text-slate-500 h-12 rounded-xl focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20`}
+                      className="w-full px-3 py-2.5 rounded-xl text-sm text-[#f0f0f5] placeholder:text-[#555566] outline-none focus:ring-2 focus:ring-[#6366f1]/40"
+                      style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid ${errors.title ? 'rgba(239,68,68,0.5)' : 'rgba(255,255,255,0.08)'}` }}
                     />
                     {errors.title && (
                       <div className="absolute -bottom-6 left-0 flex items-center gap-1.5 text-red-400 text-sm">
@@ -258,42 +228,44 @@ function AdminPanel() {
 
                 {/* Difficulty */}
                 <div className="space-y-3">
-                  <Label className="text-slate-300 flex items-center gap-2">
-                    <Brain className="h-4 w-4 text-cyan-400" />
-                    Difficulty
-                  </Label>
-                  <Select 
-                    value={difficultyValue} 
+                  <label className="text-xs font-medium text-[#8888a0] mb-1.5 block">
+                    <span className="flex items-center gap-2">
+                      <Brain className="h-4 w-4 text-[#6366f1]" />
+                      Difficulty
+                    </span>
+                  </label>
+                  <Select
+                    value={difficultyValue}
                     onValueChange={(value) => setValue('difficulty', value)}
                   >
-                    <SelectTrigger className={`bg-slate-900 border-2 ${errors.difficulty ? 'border-red-500/50' : 'border-slate-700'} text-white h-12 rounded-xl`}>
+                    <SelectTrigger className="bg-white/[0.04] border-white/[0.08] text-[#f0f0f5] h-10 rounded-xl">
                       <SelectValue placeholder="Select difficulty" />
                     </SelectTrigger>
-                    <SelectContent className="bg-slate-900 border-slate-700 text-white">
-                      <SelectItem value="easy" className="hover:bg-slate-800 focus:bg-slate-800">
+                    <SelectContent className="bg-[#16161e] border-white/[0.08] text-[#f0f0f5]">
+                      <SelectItem value="easy">
                         <div className="flex items-center gap-3">
                           <div className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                           <div>
                             <span className="text-emerald-400">Easy</span>
-                            <p className="text-xs text-slate-400">Beginner-friendly problems</p>
+                            <p className="text-xs text-[#555566]">Beginner-friendly problems</p>
                           </div>
                         </div>
                       </SelectItem>
-                      <SelectItem value="medium" className="hover:bg-slate-800 focus:bg-slate-800">
+                      <SelectItem value="medium">
                         <div className="flex items-center gap-3">
                           <div className="h-2.5 w-2.5 rounded-full bg-amber-500" />
                           <div>
                             <span className="text-amber-400">Medium</span>
-                            <p className="text-xs text-slate-400">Moderate complexity</p>
+                            <p className="text-xs text-[#555566]">Moderate complexity</p>
                           </div>
                         </div>
                       </SelectItem>
-                      <SelectItem value="hard" className="hover:bg-slate-800 focus:bg-slate-800">
+                      <SelectItem value="hard">
                         <div className="flex items-center gap-3">
                           <div className="h-2.5 w-2.5 rounded-full bg-rose-500" />
                           <div>
                             <span className="text-rose-400">Hard</span>
-                            <p className="text-xs text-slate-400">Advanced algorithms</p>
+                            <p className="text-xs text-[#555566]">Advanced algorithms</p>
                           </div>
                         </div>
                       </SelectItem>
@@ -304,37 +276,39 @@ function AdminPanel() {
 
               {/* Category */}
               <div className="space-y-3">
-                <Label className="text-slate-300 flex items-center gap-2">
-                  <Tag className="h-4 w-4 text-cyan-400" />
-                  Category
-                </Label>
-                <Select 
-                  value={tagsValue} 
+                <label className="text-xs font-medium text-[#8888a0] mb-1.5 block">
+                  <span className="flex items-center gap-2">
+                    <Tag className="h-4 w-4 text-[#6366f1]" />
+                    Category
+                  </span>
+                </label>
+                <Select
+                  value={tagsValue}
                   onValueChange={(value) => setValue('tags', value)}
                 >
-                  <SelectTrigger className={`bg-slate-900 border-2 ${errors.tags ? 'border-red-500/50' : 'border-slate-700'} text-white h-12 rounded-xl`}>
+                  <SelectTrigger className="bg-white/[0.04] border-white/[0.08] text-[#f0f0f5] h-10 rounded-xl">
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
-                  <SelectContent className="bg-slate-900 border-slate-700 text-white">
-                    <SelectItem value="array" className="hover:bg-slate-800 focus:bg-slate-800">
+                  <SelectContent className="bg-[#16161e] border-white/[0.08] text-[#f0f0f5]">
+                    <SelectItem value="array">
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-2 rounded-full bg-blue-500" />
                         <span>Array</span>
                       </div>
                     </SelectItem>
-                    <SelectItem value="linkedList" className="hover:bg-slate-800 focus:bg-slate-800">
+                    <SelectItem value="linkedList">
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-2 rounded-full bg-purple-500" />
                         <span>Linked List</span>
                       </div>
                     </SelectItem>
-                    <SelectItem value="graph" className="hover:bg-slate-800 focus:bg-slate-800">
+                    <SelectItem value="graph">
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-2 rounded-full bg-emerald-500" />
                         <span>Graph</span>
                       </div>
                     </SelectItem>
-                    <SelectItem value="dp" className="hover:bg-slate-800 focus:bg-slate-800">
+                    <SelectItem value="dp">
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-2 rounded-full bg-orange-500" />
                         <span>Dynamic Programming</span>
@@ -346,20 +320,23 @@ function AdminPanel() {
 
               {/* Description */}
               <div className="space-y-3">
-                <Label htmlFor="description" className="text-slate-300 flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-cyan-400" />
-                  Description
-                  <Badge variant="outline" className="ml-2 bg-slate-800/50 border-slate-700 text-xs">
-                    <Sparkles className="h-3 w-3 mr-1" />
-                    Markdown
-                  </Badge>
-                </Label>
+                <label htmlFor="description" className="text-xs font-medium text-[#8888a0] mb-1.5 block">
+                  <span className="flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-[#6366f1]" />
+                    Description
+                    <span className="ml-2 px-2 py-0.5 rounded text-xs text-[#555566]" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                      <Sparkles className="h-3 w-3 mr-1 inline" />
+                      Markdown
+                    </span>
+                  </span>
+                </label>
                 <div className="relative">
-                  <Textarea
+                  <textarea
                     id="description"
                     {...register('description')}
                     placeholder="Describe the problem statement, constraints, and examples..."
-                    className={`bg-slate-900 border-2 ${errors.description ? 'border-red-500/50' : 'border-slate-700'} text-white placeholder:text-slate-500 min-h-[180px] rounded-xl resize-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20`}
+                    className="w-full px-3 py-2.5 rounded-xl text-sm text-[#f0f0f5] placeholder:text-[#555566] outline-none focus:ring-2 focus:ring-[#6366f1]/40 min-h-[180px] resize-none"
+                    style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid ${errors.description ? 'rgba(239,68,68,0.5)' : 'rgba(255,255,255,0.08)'}` }}
                   />
                   {errors.description && (
                     <div className="absolute -bottom-6 left-0 flex items-center gap-1.5 text-red-400 text-sm">
@@ -369,98 +346,97 @@ function AdminPanel() {
                   )}
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Test Cases */}
-          <Card className="bg-slate-900/50 border-slate-800/50 shadow-2xl shadow-purple-500/5 backdrop-blur-sm">
-            <CardHeader className="border-b border-slate-800/50">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
-                  <TestTube className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                  <CardTitle className="text-white">Test Cases</CardTitle>
-                  <CardDescription className="text-slate-400">
-                    Define visible and hidden test cases
-                  </CardDescription>
-                </div>
+          <div className="glass rounded-2xl overflow-hidden">
+            <div className="flex items-center gap-3 p-6" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+              <div className="p-2.5 rounded-lg" style={{ background: 'linear-gradient(135deg, #6366f1, #a855f7)' }}>
+                <TestTube className="h-5 w-5 text-white" />
               </div>
-            </CardHeader>
-            <CardContent className="p-6">
+              <div>
+                <h3 className="text-[#f0f0f5] font-semibold">Test Cases</h3>
+                <p className="text-sm text-[#8888a0]">Define visible and hidden test cases</p>
+              </div>
+            </div>
+            <div className="p-6">
               {/* Visible Test Cases */}
               <div className="space-y-6 mb-8">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-blue-900/30 border border-blue-800/50">
-                      <Eye className="h-4 w-4 text-blue-400" />
+                    <div className="p-2 rounded-lg" style={{ background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.2)' }}>
+                      <Eye className="h-4 w-4 text-[#6366f1]" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-semibold text-white">Visible Test Cases</h3>
-                      <p className="text-sm text-slate-400">Shown to users as examples</p>
+                      <h3 className="text-lg font-semibold text-[#f0f0f5]">Visible Test Cases</h3>
+                      <p className="text-sm text-[#8888a0]">Shown to users as examples</p>
                     </div>
                   </div>
-                  <Button
+                  <button
                     type="button"
                     onClick={() => appendVisible({ input: '', output: '', explanation: '' })}
-                    className="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white shadow-lg shadow-blue-500/25"
+                    className="flex items-center gap-2 px-4 py-2 text-white rounded-xl text-sm"
+                    style={{ background: 'linear-gradient(135deg, #3b82f6, #6366f1)' }}
                   >
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus className="h-4 w-4" />
                     Add Case
-                  </Button>
+                  </button>
                 </div>
-                
+
                 <div className="grid gap-4">
                   {visibleFields.map((field, index) => (
-                    <div key={field.id} className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+                    <div key={field.id} className="rounded-xl p-5 space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
                       <div className="flex justify-between items-center">
                         <div className="flex items-center gap-3">
-                          <Badge className="bg-blue-900/50 text-blue-300 border-blue-800">
+                          <span className="px-2 py-1 rounded text-xs font-medium text-[#818cf8]" style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)' }}>
                             Case {index + 1}
-                          </Badge>
+                          </span>
                           {index === 0 && (
-                            <Badge className="bg-emerald-900/30 text-emerald-300 border-emerald-800 text-xs">
+                            <span className="px-2 py-1 rounded text-xs font-medium text-emerald-300" style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.2)' }}>
                               Example
-                            </Badge>
+                            </span>
                           )}
                         </div>
-                        <Button
+                        <button
                           type="button"
-                          variant="ghost"
-                          size="sm"
                           onClick={() => removeVisible(index)}
-                          className="text-slate-400 hover:text-red-400 hover:bg-red-500/10"
+                          className="p-1.5 text-[#555566] hover:text-red-400 rounded-lg transition-colors"
+                          style={{ background: 'rgba(255,255,255,0.02)' }}
                           disabled={visibleFields.length === 1}
                         >
                           <Trash2 className="h-4 w-4" />
-                        </Button>
+                        </button>
                       </div>
-                      
+
                       <div className="grid md:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label className="text-slate-300">Input</Label>
-                          <Input
+                          <label className="text-xs font-medium text-[#8888a0] mb-1.5 block">Input</label>
+                          <input
                             {...register(`visibleTestCases.${index}.input`)}
                             placeholder="e.g., nums = [2,7,11,15], target = 9"
-                            className="bg-slate-800 border-slate-700 text-white rounded-lg"
+                            className="w-full px-3 py-2.5 rounded-xl text-sm text-[#f0f0f5] placeholder:text-[#555566] outline-none focus:ring-2 focus:ring-[#6366f1]/40"
+                            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label className="text-slate-300">Output</Label>
-                          <Input
+                          <label className="text-xs font-medium text-[#8888a0] mb-1.5 block">Output</label>
+                          <input
                             {...register(`visibleTestCases.${index}.output`)}
                             placeholder="e.g., [0,1]"
-                            className="bg-slate-800 border-slate-700 text-white rounded-lg"
+                            className="w-full px-3 py-2.5 rounded-xl text-sm text-[#f0f0f5] placeholder:text-[#555566] outline-none focus:ring-2 focus:ring-[#6366f1]/40"
+                            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
                           />
                         </div>
                       </div>
-                      
+
                       <div className="space-y-2">
-                        <Label className="text-slate-300">Explanation (Optional)</Label>
-                        <Textarea
+                        <label className="text-xs font-medium text-[#8888a0] mb-1.5 block">Explanation (Optional)</label>
+                        <textarea
                           {...register(`visibleTestCases.${index}.explanation`)}
                           placeholder="Explain the reasoning..."
-                          className="bg-slate-800 border-slate-700 text-white rounded-lg resize-none"
+                          className="w-full px-3 py-2.5 rounded-xl text-sm text-[#f0f0f5] placeholder:text-[#555566] outline-none focus:ring-2 focus:ring-[#6366f1]/40 resize-none"
+                          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
                           rows={2}
                         />
                       </div>
@@ -469,64 +445,66 @@ function AdminPanel() {
                 </div>
               </div>
 
-              <Separator className="my-8 bg-gradient-to-r from-transparent via-slate-700 to-transparent" />
+              <div className="my-8" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }} />
 
               {/* Hidden Test Cases */}
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-purple-900/30 border border-purple-800/50">
+                    <div className="p-2 rounded-lg" style={{ background: 'rgba(168,85,247,0.1)', border: '1px solid rgba(168,85,247,0.2)' }}>
                       <EyeOff className="h-4 w-4 text-purple-400" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-semibold text-white">Hidden Test Cases</h3>
-                      <p className="text-sm text-slate-400">Used for evaluation only</p>
+                      <h3 className="text-lg font-semibold text-[#f0f0f5]">Hidden Test Cases</h3>
+                      <p className="text-sm text-[#8888a0]">Used for evaluation only</p>
                     </div>
                   </div>
-                  <Button
+                  <button
                     type="button"
                     onClick={() => appendHidden({ input: '', output: '' })}
-                    className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white shadow-lg shadow-purple-500/25"
+                    className="flex items-center gap-2 px-4 py-2 text-white rounded-xl text-sm"
+                    style={{ background: 'linear-gradient(135deg, #6366f1, #a855f7)' }}
                   >
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus className="h-4 w-4" />
                     Add Case
-                  </Button>
+                  </button>
                 </div>
-                
+
                 <div className="grid gap-4">
                   {hiddenFields.map((field, index) => (
-                    <div key={field.id} className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+                    <div key={field.id} className="rounded-xl p-5 space-y-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
                       <div className="flex justify-between items-center">
-                        <Badge className="bg-purple-900/50 text-purple-300 border-purple-800">
+                        <span className="px-2 py-1 rounded text-xs font-medium text-purple-300" style={{ background: 'rgba(168,85,247,0.15)', border: '1px solid rgba(168,85,247,0.3)' }}>
                           Hidden Case {index + 1}
-                        </Badge>
-                        <Button
+                        </span>
+                        <button
                           type="button"
-                          variant="ghost"
-                          size="sm"
                           onClick={() => removeHidden(index)}
-                          className="text-slate-400 hover:text-red-400 hover:bg-red-500/10"
+                          className="p-1.5 text-[#555566] hover:text-red-400 rounded-lg transition-colors"
+                          style={{ background: 'rgba(255,255,255,0.02)' }}
                           disabled={hiddenFields.length === 1}
                         >
                           <Trash2 className="h-4 w-4" />
-                        </Button>
+                        </button>
                       </div>
-                      
+
                       <div className="grid md:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label className="text-slate-300">Input</Label>
-                          <Input
+                          <label className="text-xs font-medium text-[#8888a0] mb-1.5 block">Input</label>
+                          <input
                             {...register(`hiddenTestCases.${index}.input`)}
                             placeholder="Hidden test input"
-                            className="bg-slate-800 border-slate-700 text-white rounded-lg"
+                            className="w-full px-3 py-2.5 rounded-xl text-sm text-[#f0f0f5] placeholder:text-[#555566] outline-none focus:ring-2 focus:ring-[#6366f1]/40"
+                            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label className="text-slate-300">Output</Label>
-                          <Input
+                          <label className="text-xs font-medium text-[#8888a0] mb-1.5 block">Output</label>
+                          <input
                             {...register(`hiddenTestCases.${index}.output`)}
                             placeholder="Expected output"
-                            className="bg-slate-800 border-slate-700 text-white rounded-lg"
+                            className="w-full px-3 py-2.5 rounded-xl text-sm text-[#f0f0f5] placeholder:text-[#555566] outline-none focus:ring-2 focus:ring-[#6366f1]/40"
+                            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
                           />
                         </div>
                       </div>
@@ -534,56 +512,52 @@ function AdminPanel() {
                   ))}
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Code Templates */}
-          <Card className="bg-slate-900/50 border-slate-800/50 shadow-2xl shadow-purple-500/5 backdrop-blur-sm">
-            <CardHeader className="border-b border-slate-800/50">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500">
-                  <FileCode className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                  <CardTitle className="text-white">Code Templates</CardTitle>
-                  <CardDescription className="text-slate-400">
-                    Starter code and solutions for each language
-                  </CardDescription>
-                </div>
+          <div className="glass rounded-2xl overflow-hidden">
+            <div className="flex items-center gap-3 p-6" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+              <div className="p-2.5 rounded-lg" style={{ background: 'linear-gradient(135deg, #10b981, #14b8a6)' }}>
+                <FileCode className="h-5 w-5 text-white" />
               </div>
-            </CardHeader>
-            <CardContent className="p-6">
+              <div>
+                <h3 className="text-[#f0f0f5] font-semibold">Code Templates</h3>
+                <p className="text-sm text-[#8888a0]">Starter code and solutions for each language</p>
+              </div>
+            </div>
+            <div className="p-6">
               <div className="space-y-8">
                 {/* C++ */}
                 <div className="space-y-6">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-blue-900/30 border border-blue-800/50">
+                    <div className="p-2 rounded-lg" style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)' }}>
                       <Cpu className="h-5 w-5 text-blue-400" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-semibold text-white">C++</h3>
-                      <p className="text-sm text-slate-400">Starter code and solution</p>
+                      <h3 className="text-lg font-semibold text-[#f0f0f5]">C++</h3>
+                      <p className="text-sm text-[#8888a0]">Starter code and solution</p>
                     </div>
                   </div>
-                  
+
                   <div className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-3">
-                      <Label className="text-slate-300">Starter Code</Label>
-                      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                        <Textarea
+                      <label className="text-xs font-medium text-[#8888a0] mb-1.5 block">Starter Code</label>
+                      <div className="rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                        <textarea
                           {...register(`startCode.0.initialCode`)}
-                          className="w-full bg-transparent font-mono text-sm text-slate-300 border-0 focus:ring-0 p-0 min-h-[150px] resize-none"
+                          className="w-full bg-transparent font-mono text-sm text-[#8888a0] border-0 focus:ring-0 p-0 min-h-[150px] resize-none outline-none"
                           rows={8}
                         />
                       </div>
                     </div>
-                    
+
                     <div className="space-y-3">
-                      <Label className="text-slate-300">Reference Solution</Label>
-                      <div className="bg-emerald-900/10 border border-emerald-800/30 rounded-xl p-4">
-                        <Textarea
+                      <label className="text-xs font-medium text-[#8888a0] mb-1.5 block">Reference Solution</label>
+                      <div className="rounded-xl p-4" style={{ background: 'rgba(16,185,129,0.05)', border: '1px solid rgba(16,185,129,0.15)' }}>
+                        <textarea
                           {...register(`referenceSolution.0.completeCode`)}
-                          className="w-full bg-transparent font-mono text-sm text-emerald-300 border-0 focus:ring-0 p-0 min-h-[150px] resize-none"
+                          className="w-full bg-transparent font-mono text-sm text-emerald-300 border-0 focus:ring-0 p-0 min-h-[150px] resize-none outline-none"
                           rows={8}
                         />
                       </div>
@@ -591,38 +565,38 @@ function AdminPanel() {
                   </div>
                 </div>
 
-                <Separator className="bg-slate-800/50" />
+                <div style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }} />
 
                 {/* Java */}
                 <div className="space-y-6">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-orange-900/30 border border-orange-800/50">
+                    <div className="p-2 rounded-lg" style={{ background: 'rgba(249,115,22,0.1)', border: '1px solid rgba(249,115,22,0.2)' }}>
                       <Server className="h-5 w-5 text-orange-400" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-semibold text-white">Java</h3>
-                      <p className="text-sm text-slate-400">Starter code and solution</p>
+                      <h3 className="text-lg font-semibold text-[#f0f0f5]">Java</h3>
+                      <p className="text-sm text-[#8888a0]">Starter code and solution</p>
                     </div>
                   </div>
-                  
+
                   <div className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-3">
-                      <Label className="text-slate-300">Starter Code</Label>
-                      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                        <Textarea
+                      <label className="text-xs font-medium text-[#8888a0] mb-1.5 block">Starter Code</label>
+                      <div className="rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                        <textarea
                           {...register(`startCode.1.initialCode`)}
-                          className="w-full bg-transparent font-mono text-sm text-slate-300 border-0 focus:ring-0 p-0 min-h-[150px] resize-none"
+                          className="w-full bg-transparent font-mono text-sm text-[#8888a0] border-0 focus:ring-0 p-0 min-h-[150px] resize-none outline-none"
                           rows={8}
                         />
                       </div>
                     </div>
-                    
+
                     <div className="space-y-3">
-                      <Label className="text-slate-300">Reference Solution</Label>
-                      <div className="bg-emerald-900/10 border border-emerald-800/30 rounded-xl p-4">
-                        <Textarea
+                      <label className="text-xs font-medium text-[#8888a0] mb-1.5 block">Reference Solution</label>
+                      <div className="rounded-xl p-4" style={{ background: 'rgba(16,185,129,0.05)', border: '1px solid rgba(16,185,129,0.15)' }}>
+                        <textarea
                           {...register(`referenceSolution.1.completeCode`)}
-                          className="w-full bg-transparent font-mono text-sm text-emerald-300 border-0 focus:ring-0 p-0 min-h-[150px] resize-none"
+                          className="w-full bg-transparent font-mono text-sm text-emerald-300 border-0 focus:ring-0 p-0 min-h-[150px] resize-none outline-none"
                           rows={8}
                         />
                       </div>
@@ -630,38 +604,38 @@ function AdminPanel() {
                   </div>
                 </div>
 
-                <Separator className="bg-slate-800/50" />
+                <div style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }} />
 
                 {/* JavaScript */}
                 <div className="space-y-6">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-yellow-900/30 border border-yellow-800/50">
+                    <div className="p-2 rounded-lg" style={{ background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.2)' }}>
                       <Code2 className="h-5 w-5 text-yellow-400" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-semibold text-white">JavaScript</h3>
-                      <p className="text-sm text-slate-400">Starter code and solution</p>
+                      <h3 className="text-lg font-semibold text-[#f0f0f5]">JavaScript</h3>
+                      <p className="text-sm text-[#8888a0]">Starter code and solution</p>
                     </div>
                   </div>
-                  
+
                   <div className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-3">
-                      <Label className="text-slate-300">Starter Code</Label>
-                      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                        <Textarea
+                      <label className="text-xs font-medium text-[#8888a0] mb-1.5 block">Starter Code</label>
+                      <div className="rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                        <textarea
                           {...register(`startCode.2.initialCode`)}
-                          className="w-full bg-transparent font-mono text-sm text-slate-300 border-0 focus:ring-0 p-0 min-h-[150px] resize-none"
+                          className="w-full bg-transparent font-mono text-sm text-[#8888a0] border-0 focus:ring-0 p-0 min-h-[150px] resize-none outline-none"
                           rows={8}
                         />
                       </div>
                     </div>
-                    
+
                     <div className="space-y-3">
-                      <Label className="text-slate-300">Reference Solution</Label>
-                      <div className="bg-emerald-900/10 border border-emerald-800/30 rounded-xl p-4">
-                        <Textarea
+                      <label className="text-xs font-medium text-[#8888a0] mb-1.5 block">Reference Solution</label>
+                      <div className="rounded-xl p-4" style={{ background: 'rgba(16,185,129,0.05)', border: '1px solid rgba(16,185,129,0.15)' }}>
+                        <textarea
                           {...register(`referenceSolution.2.completeCode`)}
-                          className="w-full bg-transparent font-mono text-sm text-emerald-300 border-0 focus:ring-0 p-0 min-h-[150px] resize-none"
+                          className="w-full bg-transparent font-mono text-sm text-emerald-300 border-0 focus:ring-0 p-0 min-h-[150px] resize-none outline-none"
                           rows={8}
                         />
                       </div>
@@ -669,79 +643,78 @@ function AdminPanel() {
                   </div>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-4 pt-8 border-t border-slate-800/50">
-            <Button
+          <div className="flex items-center justify-end gap-4 pt-8" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+            <button
               type="button"
-              variant="outline"
               onClick={() => navigate('/admin')}
-              className="border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white px-8 py-6 rounded-xl"
+              className="flex items-center gap-2 px-8 py-3 text-[#8888a0] rounded-xl transition-colors"
+              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
             >
-              <X className="h-5 w-5 mr-2" />
+              <X className="h-5 w-5" />
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
               type="submit"
               disabled={isSubmitting}
-              className="bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-500 hover:from-cyan-600 hover:via-blue-600 hover:to-purple-600 text-white shadow-lg shadow-blue-500/25 px-10 py-6 rounded-xl text-lg font-semibold hover:shadow-xl hover:shadow-blue-500/35 transition-all duration-300"
+              className="flex items-center gap-3 px-10 py-3 text-white rounded-xl text-lg font-semibold transition-all duration-300 disabled:opacity-50"
+              style={{ background: 'linear-gradient(135deg, #3b82f6, #6366f1)' }}
             >
               {isSubmitting ? (
                 <>
-                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent mr-3" />
+                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
                   Creating...
                 </>
               ) : (
                 <>
-                  <Send className="h-5 w-5 mr-3" />
+                  <Send className="h-5 w-5" />
                   Create Problem
                 </>
               )}
-            </Button>
+            </button>
           </div>
         </form>
 
         {/* Validation Summary */}
         {(errors.visibleTestCases || errors.hiddenTestCases || errors.startCode || errors.referenceSolution) && (
           <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 max-w-md animate-slide-up z-50">
-            <Card className="bg-gradient-to-r from-red-900/30 to-rose-900/30 border-red-800/50 backdrop-blur-sm">
-              <CardContent className="p-5">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 rounded-lg bg-red-900/50 border border-red-800">
-                    <AlertCircle className="h-5 w-5 text-red-400" />
+            <div className="glass rounded-2xl p-5" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 rounded-lg" style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)' }}>
+                  <AlertCircle className="h-5 w-5 text-red-400" />
+                </div>
+                <h4 className="font-bold text-red-300 text-lg">Validation Required</h4>
+              </div>
+              <div className="space-y-2">
+                {errors.visibleTestCases && (
+                  <div className="flex items-center gap-2 text-red-400">
+                    <div className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                    {errors.visibleTestCases.message}
                   </div>
-                  <h4 className="font-bold text-red-300 text-lg">Validation Required</h4>
-                </div>
-                <div className="space-y-2">
-                  {errors.visibleTestCases && (
-                    <div className="flex items-center gap-2 text-red-400">
-                      <div className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                      {errors.visibleTestCases.message}
-                    </div>
-                  )}
-                  {errors.hiddenTestCases && (
-                    <div className="flex items-center gap-2 text-red-400">
-                      <div className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                      {errors.hiddenTestCases.message}
-                    </div>
-                  )}
-                  {errors.startCode && (
-                    <div className="flex items-center gap-2 text-red-400">
-                      <div className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                      {errors.startCode.message}
-                    </div>
-                  )}
-                  {errors.referenceSolution && (
-                    <div className="flex items-center gap-2 text-red-400">
-                      <div className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                      {errors.referenceSolution.message}
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+                )}
+                {errors.hiddenTestCases && (
+                  <div className="flex items-center gap-2 text-red-400">
+                    <div className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                    {errors.hiddenTestCases.message}
+                  </div>
+                )}
+                {errors.startCode && (
+                  <div className="flex items-center gap-2 text-red-400">
+                    <div className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                    {errors.startCode.message}
+                  </div>
+                )}
+                {errors.referenceSolution && (
+                  <div className="flex items-center gap-2 text-red-400">
+                    <div className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                    {errors.referenceSolution.message}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -757,33 +730,40 @@ function AdminPanel() {
             transform: translate(-50%, 0);
           }
         }
-        
+
         .animate-slide-up {
           animation: slide-up 0.3s ease-out;
         }
-        
+
+        .glass {
+          background: rgba(255,255,255,0.03);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          border: 1px solid rgba(255,255,255,0.06);
+        }
+
         ::-webkit-scrollbar {
           width: 10px;
         }
-        
+
         ::-webkit-scrollbar-track {
-          background: #1e293b;
+          background: #0a0a0f;
         }
-        
+
         ::-webkit-scrollbar-thumb {
-          background: #475569;
+          background: rgba(255,255,255,0.1);
           border-radius: 5px;
         }
-        
+
         ::-webkit-scrollbar-thumb:hover {
-          background: #64748b;
+          background: rgba(255,255,255,0.15);
         }
-        
+
         body {
-          background: #121212;
-          color: #f1f5f9;
+          background: #0a0a0f;
+          color: #f0f0f5;
         }
-        
+
         [data-radix-popper-content-wrapper] {
           z-index: 9999 !important;
         }
@@ -793,4 +773,3 @@ function AdminPanel() {
 }
 
 export default AdminPanel;
-
