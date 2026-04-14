@@ -122,6 +122,7 @@ const userSchema = new Schema({
 
     resetPasswordToken: {
         type: String,
+        select: false,
     },
     resetPasswordExpires: {
         type: Date,
@@ -134,6 +135,9 @@ const userSchema = new Schema({
 userSchema.post('findOneAndDelete', async function (userInfo) {
     if (userInfo) {
         await mongoose.model('submission').deleteMany({ userId: userInfo._id });
+        if (userInfo.interviewHistory && userInfo.interviewHistory.length > 0) {
+            await mongoose.model('InterviewSession').deleteMany({ _id: { $in: userInfo.interviewHistory } });
+        }
     }
 });
 

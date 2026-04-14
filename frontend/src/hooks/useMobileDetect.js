@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 
 export const useMobileDetect = () => {
-    const [isMobile, setIsMobile] = useState(false);
+    const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
     useEffect(() => {
         const check = () => {
-            setIsMobile(window.innerWidth < 768 || navigator.maxTouchPoints > 0);
+            // Viewport width is primary indicator
+            setIsMobile(window.innerWidth < 768);
         };
         check();
         window.addEventListener('resize', check);

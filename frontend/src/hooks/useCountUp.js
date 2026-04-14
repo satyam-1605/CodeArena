@@ -9,7 +9,14 @@ export const useCountUp = (target, duration = 2000, startOnMount = false) => {
 
     useEffect(() => {
         if (!started) return;
-
+        
+        // Cancel any pending animation
+        if (rafRef.current) {
+            cancelAnimationFrame(rafRef.current);
+        }
+        
+        // Reset count when starting
+        setCount(0);
         const startTime = performance.now();
 
         const easeOutExpo = (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
@@ -29,7 +36,11 @@ export const useCountUp = (target, duration = 2000, startOnMount = false) => {
         };
 
         rafRef.current = requestAnimationFrame(animate);
-        return () => cancelAnimationFrame(rafRef.current);
+        return () => {
+            if (rafRef.current) {
+                cancelAnimationFrame(rafRef.current);
+            }
+        };
     }, [started, target, duration]);
 
     return { count, start };

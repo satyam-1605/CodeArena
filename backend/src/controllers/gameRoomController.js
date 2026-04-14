@@ -51,18 +51,36 @@ exports.createRoom = async (req, res) => {
         const problem = await Problem.findById(problemId);
         if (!problem) return res.status(404).json({ error: 'Problem not found' });
 
-        const roomId = crypto.randomUUID().slice(0, 8);
+        let roomId;
+        let attempts = 0;
+        const maxAttempts = 5;
+        
+        let newRoom = null;
+        while (attempts < maxAttempts && !newRoom) {
+            roomId = crypto.randomUUID().slice(0, 8);
+            const room = new GameRoom({
+                roomId,
+                host: req.result._id,
+                problem: problemId,
+                maxParticipants: maxParticipants || 4,
+                timeLimit: timeLimit || 30,
+                participants: [{ user: req.result._id, status: 'Ready' }]
+            });
 
-        const newRoom = new GameRoom({
-            roomId,
-            host: req.result._id,
-            problem: problemId,
-            maxParticipants: maxParticipants || 4,
-            timeLimit: timeLimit || 30,
-            participants: [{ user: req.result._id, status: 'Ready' }]
-        });
-
-        await newRoom.save();
+            try {
+                newRoom = await room.save();
+            } catch (err) {
+                if (err.code === 11000 && err.keyPattern?.roomId) {
+                    attempts++;
+                } else {
+                    throw err;
+                }
+            }
+        }
+        
+        if (!newRoom) {
+            return res.status(500).json({ error: 'Failed to create room after maximum attempts' });
+        }
 
         const populated = await GameRoom.findById(newRoom._id)
             .populate('host', 'firstName lastName username avatar')
@@ -269,10 +287,18 @@ exports.submitCode = async (req, res) => {
         let accepted = true;
 
         for (const test of testResults) {
+            // Parse time safely
+            const t = Number(test.time);
+            const safeTime = Number.isFinite(t) ? t : 0;
+            
+            // Parse memory safely
+            const m = Number(test.memory);
+            const safeMemory = Number.isFinite(m) ? m : 0;
+            
             if (test.status_id === 3) {
                 testCasesPassed++;
-                runtime += parseFloat(test.time);
-                memory = Math.max(memory, test.memory);
+                runtime += safeTime;
+                memory = Math.max(memory, safeMemory);
             } else {
                 accepted = false;
             }
@@ -301,13 +327,13 @@ exports.submitCode = async (req, res) => {
                 $inc: { 'stats.gameStats.wins': 1, 'stats.gameStats.played': 1 }
             });
 
-            // Increment played for all other participants
-            const otherIds = room.participants
-                .filter(p => p.user.toString() !== userId)
+            // Increment played for all participants who submitted
+            const submittedIds = room.participants
+                .filter(p => p.submittedAt)
                 .map(p => p.user);
-            if (otherIds.length > 0) {
+            if (submittedIds.length > 0) {
                 await User.updateMany(
-                    { _id: { $in: otherIds } },
+                    { _id: { $in: submittedIds } },
                     { $inc: { 'stats.gameStats.played': 1 } }
                 );
             }
@@ -383,7 +409,38 @@ exports.getRoomStatus = async (req, res) => {
                     }
                 }
 
+                // Update user stats for only those who submitted
+                const submittedParticipantIds = room.participants
+                    .filter(p => p.submittedAt)
+                    .map(p => p.user);
+                if (submittedParticipantIds.length > 0) {
+                    await User.updateMany(
+                        { _id: { $in: submittedParticipantIds } },
+                        { $inc: { 'stats.gameStats.played': 1 } }
+                    );
+                }
+                
+                // Increment wins for the winner
+                if (room.winner) {
+                    await User.findByIdAndUpdate(room.winner, {
+                        $inc: { 'stats.gameStats.wins': 1 }
+                    });
+                }
+
                 await room.save();
+                
+                // Emit socket event for game end
+                try {
+                    const io = getIO();
+                    const populated = await GameRoom.findById(room._id)
+                        .populate('winner', 'firstName lastName username avatar')
+                        .populate('participants.user', 'firstName lastName username avatar');
+                    io.to(roomId).emit('game-end', {
+                        winner: populated.winner,
+                        room: populated,
+                        reason: 'timeout'
+                    });
+                } catch (_) { }
             }
         }
 

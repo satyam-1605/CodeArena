@@ -13,8 +13,15 @@ const getLanguageById= (lang)=>{
         "rust":73,
         "typescript":74
     }
+    
+    const key = (lang || '').toLowerCase();
+    const mapped = language[key];
+    
+    if (!mapped) {
+        throw new Error(`Unsupported language: ${lang}. Supported languages: ${Object.keys(language).join(', ')}`);
+    }
 
-    return language[lang.toLowerCase()];
+    return mapped;
 }
 
     const submitBatch = async (submissions)=>{

@@ -18,11 +18,11 @@ import ResetPassword from "./Pages/ResetPassword";
 import { Toaster } from "sonner";
 import ProfilePage from "./Pages/ProfilePage";
 import AdminUpdateList from "./components/AdminUploadList";
-import LandingPage from "./pages/LandingPage";
-import ContestPage from "./pages/ContestPage";
-import AIInterviewerPage from "./pages/AIInterviewerPage";
-import DSAVisualizerPage from "./pages/DSAVisualizerPage";
-import MultiplayerGamePage from "./pages/MultiplayerGamePage";
+import LandingPage from "./Pages/LandingPage";
+import ContestPage from "./Pages/ContestPage";
+import AIInterviewerPage from "./Pages/AIInterviewerPage";
+import DSAVisualizerPage from "./Pages/DSAVisualizerPage";
+import MultiplayerGamePage from "./Pages/MultiplayerGamePage";
 import AdminContests from "./Pages/AdminContests";
 
 

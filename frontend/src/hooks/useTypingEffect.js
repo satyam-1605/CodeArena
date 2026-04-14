@@ -23,6 +23,11 @@ export const useTypingEffect = (text, speed = 40, startOnMount = false) => {
 
     useEffect(() => {
         if (!started || !text) return;
+        
+        // Reset on text/start change
+        indexRef.current = 0;
+        setDisplayedText('');
+        setIsComplete(false);
 
         timerRef.current = setInterval(() => {
             indexRef.current += 1;

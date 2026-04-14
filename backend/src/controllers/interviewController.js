@@ -8,7 +8,11 @@ const {
 
 // POST /start — start a new interview session
 exports.startSession = async (req, res) => {
+    let mongoSession = null;
     try {
+        mongoSession = await require('mongoose').startSession();
+        mongoSession.startTransaction();
+        
         const { difficulty, topic } = req.body;
         const userId = req.result._id;
 
@@ -26,12 +30,14 @@ exports.startSession = async (req, res) => {
             questions: [firstQuestion]
         });
 
-        await session.save();
+        await session.save({ session: mongoSession });
 
         // Link session to user's interview history
         await User.findByIdAndUpdate(userId, {
             $push: { interviewHistory: session._id }
-        });
+        }, { session: mongoSession });
+
+        await mongoSession.commitTransaction();
 
         res.status(201).json({
             session: {
@@ -48,7 +54,14 @@ exports.startSession = async (req, res) => {
             questionNumber: 1
         });
     } catch (err) {
+        if (mongoSession) {
+            await mongoSession.abortTransaction();
+        }
         res.status(500).json({ error: 'Failed to start interview: ' + err.message });
+    } finally {
+        if (mongoSession) {
+            mongoSession.endSession();
+        }
     }
 };
 
@@ -125,16 +138,25 @@ exports.getNextQuestion = async (req, res) => {
             return res.status(400).json({ error: 'This session is already completed' });
         }
 
-        // Check if there are unanswered questions
-        const unansweredCount = session.questions.length - session.answers.length;
-        if (unansweredCount > 0) {
-            const lastUnanswered = session.questions[session.answers.length];
+        // Build set of answered question IDs
+        const answeredIds = new Set(session.answers.map(a => a.questionId?.toString()));
+        
+        // Find first unanswered question
+        const unansweredQuestion = session.questions.find(
+            q => !answeredIds.has(q._id.toString())
+        );
+        
+        if (unansweredQuestion) {
+            // Find the position of this question
+            const questionIndex = session.questions.findIndex(
+                q => q._id.toString() === unansweredQuestion._id.toString()
+            );
             return res.status(200).json({
                 currentQuestion: {
-                    _id: lastUnanswered._id,
-                    questionText: lastUnanswered.questionText
+                    _id: unansweredQuestion._id,
+                    questionText: unansweredQuestion.questionText
                 },
-                questionNumber: session.answers.length + 1,
+                questionNumber: questionIndex + 1,
                 message: 'You have an unanswered question'
             });
         }
@@ -234,19 +256,22 @@ exports.getSession = async (req, res) => {
 exports.getUserSessions = async (req, res) => {
     try {
         const userId = req.result._id;
-        const { status, page = 1, limit = 10 } = req.query;
+        const { status, page = '1', limit = '10' } = req.query;
 
         const filter = { user: userId };
         if (status) filter.status = status;
 
-        const skip = (parseInt(page) - 1) * parseInt(limit);
+        // Safely parse and validate pagination
+        const pageNum = Math.max(1, parseInt(page) || 1);
+        const limitNum = Math.max(1, Math.min(parseInt(limit) || 10, 100));
+        const skip = (pageNum - 1) * limitNum;
 
         const [sessions, total] = await Promise.all([
             InterviewSession.find(filter)
                 .select('difficulty topic status overallScore questionsCount createdAt completedAt')
                 .sort({ createdAt: -1 })
                 .skip(skip)
-                .limit(parseInt(limit))
+                .limit(limitNum)
                 .lean()
                 .then(docs => docs.map(d => ({
                     ...d,

@@ -14,21 +14,33 @@ export const useSpeechRecognition = () => {
             recog.lang = 'en-US';
 
             recog.onresult = (event) => {
+                // Only append final results to prevent duplication
                 let currentTranscript = '';
                 for (let i = event.resultIndex; i < event.results.length; i++) {
-                    currentTranscript += event.results[i][0].transcript;
+                    const result = event.results[i];
+                    if (result.isFinal) {
+                        currentTranscript += result[0].transcript + ' ';
+                    }
                 }
-                setTranscript(currentTranscript);
+                if (currentTranscript) {
+                    setTranscript(prev => prev + currentTranscript);
+                }
             };
 
-            setRecognition(recog);
+            recog.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+            };
+
+            recog.onend = () => {
+                setIsListening(false);
+            };
         } else {
             console.error("Speech recognition not supported in this browser.");
         }
     }, []);
 
     const startListening = useCallback(() => {
-        if (recognition) {
+        if (recognition && recognition.state !== 'running') {
             setTranscript('');
             recognition.start();
             setIsListening(true);
@@ -40,9 +52,16 @@ export const useSpeechRecognition = () => {
             recognition.stop();
             setIsListening(false);
         }
+    useEffect(() => {
+        return () => {
+            if (recognition) {
+                recognition.stop();
+                recognition.onresult = null;
+                recognition.onerror = null;
+                recognition.onend = null;
+            }
+        };
     }, [recognition]);
-
-    const resetTranscript = useCallback(() => {
         setTranscript('');
     }, []);
 

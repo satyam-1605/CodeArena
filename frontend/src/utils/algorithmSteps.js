@@ -487,6 +487,9 @@ function bstSearchSteps(nodes, edges) {
 // ─────────────────────────── PATHFINDING ───────────────────────────
 
 function bfsGridSteps(grid, start, end) {
+  if (!grid || grid.length === 0 || !Array.isArray(grid[0])) {
+    return [];
+  }
   const steps = [];
   const rows = grid.length, cols = grid[0].length;
   const dirs = [[0, 1], [1, 0], [0, -1], [-1, 0]];

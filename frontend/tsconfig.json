@@ -14,10 +14,14 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
+    /* JS project — allow .js/.jsx without type checking */
+    "allowJs": true,
+    "checkJs": false,
+
     /* Linting */
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
+    "strict": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true,
 
     /* Path aliases */

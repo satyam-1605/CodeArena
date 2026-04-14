@@ -54,6 +54,11 @@ const AIInterviewerPage = () => {
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
+  // Fall back to text input if speech recognition isn't supported
+  useEffect(() => {
+    if (!supported && !useTextInput) setUseTextInput(true);
+  }, [supported, useTextInput]);
+
   const handleStartSession = async (selectedDifficulty) => {
     setLoading(true);
     setDifficulty(selectedDifficulty);
@@ -121,8 +126,6 @@ const AIInterviewerPage = () => {
     } catch { toast.error('Failed to load history'); }
     finally { setHistoryLoading(false); }
   };
-
-  if (!supported && !useTextInput) setUseTextInput(true);
 
   const avgScore = answerHistory.length > 0 ? Math.round(answerHistory.reduce((s, a) => s + a.score, 0) / answerHistory.length) : 0;
 

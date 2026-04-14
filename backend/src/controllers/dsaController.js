@@ -219,18 +219,49 @@ function generateBST(nodeCount) {
     return { nodes, edges, root };
 }
 
-function generateGrid(rows, cols, obstacleRatio) {
-    const grid = [];
-    for (let r = 0; r < rows; r++) {
-        const row = [];
-        for (let c = 0; c < cols; c++) {
-            row.push(Math.random() < obstacleRatio ? 1 : 0);
+function isReachable(grid, start, end) {
+    if (!grid || grid.length === 0) return false;
+    const rows = grid.length, cols = grid[0].length;
+    const visited = new Set();
+    const queue = [[start.row, start.col]];
+    visited.add(`${start.row},${start.col}`);
+    
+    while (queue.length > 0) {
+        const [r, c] = queue.shift();
+        if (r === end.row && c === end.col) return true;
+        
+        const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        for (const [dr, dc] of directions) {
+            const nr = r + dr, nc = c + dc;
+            const key = `${nr},${nc}`;
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] === 0 && !visited.has(key)) {
+                visited.add(key);
+                queue.push([nr, nc]);
+            }
         }
-        grid.push(row);
     }
-    // Ensure start and end are open
-    grid[0][0] = 0;
-    grid[rows - 1][cols - 1] = 0;
+    return false;
+}
+
+function generateGrid(rows, cols, obstacleRatio) {
+    let grid, attempts = 0;
+    const maxAttempts = 10;
+    
+    do {
+        grid = [];
+        for (let r = 0; r < rows; r++) {
+            const row = [];
+            for (let c = 0; c < cols; c++) {
+                row.push(Math.random() < obstacleRatio ? 1 : 0);
+            }
+            grid.push(row);
+        }
+        // Ensure start and end are open
+        grid[0][0] = 0;
+        grid[rows - 1][cols - 1] = 0;
+        attempts++;
+    } while (attempts < maxAttempts && !isReachable(grid, { row: 0, col: 0 }, { row: rows - 1, col: cols - 1 }));
+    
     return {
         grid,
         start: { row: 0, col: 0 },
@@ -282,50 +313,71 @@ exports.generateData = async (req, res) => {
             });
         }
 
-        const parsedSize = Math.min(Math.max(parseInt(size), 2), 100);
-        const parsedMin = parseInt(min);
-        const parsedMax = parseInt(max);
-        const parsedNodeCount = Math.min(Math.max(parseInt(nodeCount), 2), 50);
-        const parsedDensity = Math.min(Math.max(parseFloat(edgeDensity), 0.1), 1);
-        const parsedRows = Math.min(Math.max(parseInt(rows), 3), 30);
-        const parsedCols = Math.min(Math.max(parseInt(cols), 3), 30);
-        const parsedObstacleRatio = Math.min(Math.max(parseFloat(obstacleRatio), 0), 0.5);
+        // Safely parse and validate all inputs
+        const parsedSize = parseInt(size) || 10;
+        const clampSize = Math.min(Math.max(parsedSize, 2), 100);
+        
+        let parsedMin = parseInt(min) || 1;
+        let parsedMax = parseInt(max) || 100;
+        
+        // Swap if inverted
+        if (parsedMin > parsedMax) {
+            [parsedMin, parsedMax] = [parsedMax, parsedMin];
+        }
+        
+        const safeMin = Number.isFinite(parsedMin) ? parsedMin : 1;
+        const safeMax = Number.isFinite(parsedMax) ? parsedMax : 100;
+        
+        const parsedNodeCount = parseInt(nodeCount) || 8;
+        const clampNodeCount = Math.min(Math.max(parsedNodeCount, 2), 50);
+        
+        const parsedDensity = parseFloat(edgeDensity) || 0.3;
+        const clampDensity = Math.min(Math.max(parsedDensity, 0.1), 1);
+        
+        const parsedRows = parseInt(rows) || 10;
+        const clampRows = Math.min(Math.max(parsedRows, 3), 30);
+        
+        const parsedCols = parseInt(cols) || 10;
+        const clampCols = Math.min(Math.max(parsedCols, 3), 30);
+        
+        const parsedObstacleRatio = parseFloat(obstacleRatio) || 0.25;
+        const clampObstacleRatio = Math.min(Math.max(parsedObstacleRatio, 0), 0.5);
 
         let data;
 
         switch (type) {
             case 'sorting':
                 data = {
-                    array: generateRandomArray(parsedSize, parsedMin, parsedMax),
-                    size: parsedSize
+                    array: generateRandomArray(clampSize, safeMin, safeMax),
+                    size: clampSize
                 };
                 break;
 
             case 'searching':
-                const sortedArr = generateSortedArray(parsedSize, parsedMin, parsedMax);
+                const sortedArr = generateSortedArray(clampSize, safeMin, safeMax);
                 const searchTarget = target
                     ? parseInt(target)
                     : sortedArr[Math.floor(Math.random() * sortedArr.length)];
                 data = {
                     array: sortedArr,
                     target: searchTarget,
-                    size: parsedSize
+                    size: clampSize
                 };
                 break;
 
             case 'graph':
                 data = generateGraph(
-                    parsedNodeCount,
-                    parsedDensity,
+                    clampNodeCount,
+                    clampDensity,
                     weighted === 'true' || weighted === true
                 );
-                data.nodeCount = parsedNodeCount;
+                data.nodeCount = clampNodeCount;
                 data.startNode = 0;
                 break;
 
             case 'tree':
-                data = generateBST(parsedNodeCount);
-                data.nodeCount = parsedNodeCount;
+                data = generateBST(clampNodeCount);
+                data.nodeCount = clampNodeCount;
                 break;
 
             case 'pathfinding':

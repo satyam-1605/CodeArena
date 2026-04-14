@@ -147,6 +147,10 @@ exports.updateContest = async (req, res) => {
             return res.status(400).json({ error: 'Start time must be before end time' });
         }
 
+        if (new Date(contest.startTime) <= new Date()) {
+            return res.status(400).json({ error: 'Start time must be in the future' });
+        }
+
         if (req.body.problems && req.body.problems.length > 0) {
             const existingProblems = await Problem.find({ _id: { $in: req.body.problems } });
             if (existingProblems.length !== req.body.problems.length) {
@@ -187,20 +191,36 @@ exports.registerContest = async (req, res) => {
         if (contest.status === 'Finished') {
             return res.status(400).json({ error: 'Contest has already ended' });
         }
+        
+        // Use atomic findOneAndUpdate with proper ObjectId comparison
+        const result = await Contest.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                'participants.user': { $ne: req.result._id },
+                $expr: { $lt: [{ $size: '$participants' }, '$capacity'] }
+            },
+            {
+                $push: { participants: { user: req.result._id, score: 0, solvedProblems: [] } }
+            },
+            { new: true }
+        );
 
-        if (contest.participants.length >= contest.capacity) {
-            return res.status(400).json({ error: 'Contest is full' });
+        if (!result) {
+            // Re-fetch to determine exact failure reason
+            const contest = await Contest.findById(req.params.id);
+            if (!contest) return res.status(404).json({ error: 'Contest not found' });
+            
+            const userId = req.result._id.toString();
+            if (contest.participants.some(p => p.user.toString() === userId)) {
+                return res.status(400).json({ error: 'Already registered for this contest' });
+            }
+            if (contest.participants.length >= contest.capacity) {
+                return res.status(400).json({ error: 'Contest is full' });
+            }
+            return res.status(400).json({ error: 'Cannot register for this contest' });
         }
 
-        const userId = req.result._id.toString();
-        if (contest.participants.some(p => p.user.toString() === userId)) {
-            return res.status(400).json({ error: 'Already registered for this contest' });
-        }
-
-        contest.participants.push({ user: req.result._id, score: 0, solvedProblems: [] });
-        await contest.save();
-
-        res.status(200).json({ message: 'Registered successfully', participantCount: contest.participants.length });
+        res.status(200).json({ message: 'Registered successfully', participantCount: result.participants.length });
     } catch (err) {
         res.status(500).json({ error: 'Failed to register: ' + err.message });
     }
@@ -245,11 +265,20 @@ exports.submitSolution = async (req, res) => {
         const contest = await Contest.findById(contestId);
         if (!contest) return res.status(404).json({ error: 'Contest not found' });
 
-        // Sync status
+        // Sync status and persist if changed
         const now = new Date();
-        if (contest.status === 'Upcoming' && contest.startTime <= now) contest.status = 'Ongoing';
-        if (contest.status === 'Ongoing' && contest.endTime <= now) contest.status = 'Finished';
-
+        let statusChanged = false;
+        if (contest.status === 'Upcoming' && contest.startTime <= now) {
+            contest.status = 'Ongoing';
+            statusChanged = true;
+            await contest.save();
+        }
+        if (contest.status === 'Ongoing' && contest.endTime <= now) {
+            contest.status = 'Finished';
+            statusChanged = true;
+            await contest.save();
+        }
+        
         if (contest.status !== 'Ongoing') {
             return res.status(400).json({ error: 'Contest is not currently active' });
         }
@@ -291,13 +320,40 @@ exports.submitSolution = async (req, res) => {
         let errorMessage = null;
 
         for (const test of testResults) {
-            if (test.status_id === 3) {
-                testCasesPassed++;
-                runtime += parseFloat(test.time);
-                memory = Math.max(memory, test.memory);
-            } else {
-                status = test.status_id === 4 ? 'error' : 'wrong';
-                errorMessage = test.stderr;
+            // Parse time safely
+            const t = Number(test.time);
+            const safeTime = Number.isFinite(t) ? t : 0;
+            
+            // Parse memory safely
+            const m = Number(test.memory);
+            const safeMemory = Number.isFinite(m) ? m : 0;
+
+            switch (test.status_id) {
+                case 3: // Accepted
+                    testCasesPassed++;
+                    runtime += safeTime;
+                    memory = Math.max(memory, safeMemory);
+                    break;
+                case 4: // Wrong Answer
+                    if (status === 'accepted') status = 'wrong';
+                    if (!errorMessage) errorMessage = test.stdout || test.message;
+                    break;
+                case 5: // Time Limit Exceeded
+                    if (status === 'accepted') status = 'timeout';
+                    if (!errorMessage) errorMessage = 'Time limit exceeded';
+                    break;
+                case 6: // Compilation Error
+                    if (status === 'accepted') status = 'compile_error';
+                    if (!errorMessage) errorMessage = test.compile_output || test.message;
+                    break;
+                case 7: // Runtime Error
+                    if (status === 'accepted') status = 'runtime_error';
+                    if (!errorMessage) errorMessage = test.stderr || test.message;
+                    break;
+                default:
+                    if (status === 'accepted') status = 'error';
+                    if (!errorMessage) errorMessage = test.message || 'Unknown error';
+                    break;
             }
         }
 

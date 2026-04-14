@@ -1,5 +1,5 @@
 const express = require('express');
-const adminMiddleware = require('../middleware/adminMidddleware');
+const adminMiddleware = require('../middleware/adminMiddleware');
 const videoRouter =  express.Router();
 const {generateUploadSignature,saveVideoMetadata,deleteVideo} = require("../controllers/videoSection")
 

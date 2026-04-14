@@ -25,6 +25,20 @@ export const useSocket = (url) => {
     }
   }, []);
 
+  // Emit via ref so callers aren't blocked by closure staleness
+  const emit = useCallback((event, data) => {
+    if (socketRef.current) socketRef.current.emit(event, data);
+  }, []);
+
+  // Register listener via ref
+  const on = useCallback((event, handler) => {
+    if (socketRef.current) socketRef.current.on(event, handler);
+  }, []);
+
+  const off = useCallback((event, handler) => {
+    if (socketRef.current) socketRef.current.off(event, handler);
+  }, []);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -35,5 +49,5 @@ export const useSocket = (url) => {
     };
   }, []);
 
-  return { socket: socketRef.current, isConnected, connect, disconnect };
+  return { socket: socketRef.current, isConnected, connect, disconnect, emit, on, off };
 };

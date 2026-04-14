@@ -27,7 +27,7 @@ const { initializeSocket } = require('./services/socketService');
 initializeSocket(server);
 
 app.use(cors({
-    origin: 'http://localhost:5173',
+    origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
     credentials: true
 }))
 
@@ -47,7 +47,7 @@ app.use('/api/rooms', gameRoomRouter);
 app.use('/api/interviews', interviewRouter);
 app.use('/api/dsa', dsaRouter);
 
-const InitalizeConnection = async () => {
+const InitializeConnection = async () => {
 
     try {
         await Promise.all([main(), redisClient.connect()]);
@@ -58,9 +58,10 @@ const InitalizeConnection = async () => {
         })
     }
     catch (err) {
-        console.log("Error:" + err);
+        console.error("Error:" + err);
+        process.exit(1);
     }
 }
-InitalizeConnection();
+InitializeConnection();
 
 

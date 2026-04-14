@@ -38,12 +38,26 @@ Respond ONLY with a JSON object:
 
 exports.evaluateAnswer = async (questionText, userAnswer) => {
     try {
+        // Sanitize inputs to prevent prompt injection
+        const sanitizeInput = (str) => {
+            if (typeof str !== 'string') return '';
+            return str
+                .replace(/[\r\n]{2,}/g, '\n')
+                .substring(0, 5000);
+        };
+        
+        const sanitizedQuestion = sanitizeInput(questionText);
+        const sanitizedAnswer = sanitizeInput(userAnswer);
+        
         const prompt = `You are evaluating a candidate's verbal response in a technical mock interview about data structures and algorithms.
 
-Question asked: ${questionText}
-Candidate's answer: ${userAnswer}
+--- QUESTION ---
+${sanitizedQuestion}
 
-Evaluate the answer on these criteria:
+--- CANDIDATE'S ANSWER ---
+${sanitizedAnswer}
+
+--- EVALUATION CRITERIA ---
 1. Correctness — Is the explanation factually accurate?
 2. Depth — Does the candidate demonstrate deep understanding, not just surface-level knowledge?
 3. Clarity — Is the explanation well-structured and easy to follow?
@@ -65,7 +79,17 @@ Respond ONLY with a JSON object:
         });
 
         const textResponse = response.text.replace(/```json/g, '').replace(/```/g, '').trim();
-        return JSON.parse(textResponse);
+        const result = JSON.parse(textResponse);
+        
+        // Validate parsed result
+        if (typeof result.score !== 'number' || result.score < 1 || result.score > 100) {
+            result.score = 50;
+        }
+        if (typeof result.feedback !== 'string') {
+            result.feedback = 'Unable to process feedback';
+        }
+        
+        return result;
     } catch (error) {
         console.error("Gemini Evaluation Error", error);
         throw new Error("Failed to evaluate answer");

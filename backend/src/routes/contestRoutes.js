@@ -11,7 +11,7 @@ const {
     submitSolution,
     getLeaderboard
 } = require('../controllers/contestController');
-const adminMiddleware = require('../middleware/adminMidddleware');
+const adminMiddleware = require('../middleware/adminMiddleware');
 const userMiddleware = require('../middleware/userMiddleware');
 
 router.get('/', getContests);

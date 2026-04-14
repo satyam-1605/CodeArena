@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 const interviewSessionSchema = new mongoose.Schema({
-    user: { type: mongoose.Schema.Types.ObjectId, ref: 'user', required: true },
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     difficulty: {
         type: String,
         enum: ['Easy', 'Medium', 'Hard'],

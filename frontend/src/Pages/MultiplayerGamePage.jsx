@@ -81,7 +81,8 @@ function PlayerRow({ participant, isHost, isCurrent, hostId }) {
 /* ── Main Page ── */
 
 const MultiplayerGamePage = () => {
-  const { socket, isConnected, connect, disconnect } = useSocket('http://localhost:3000');
+  const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
+  const { socket, isConnected, connect, disconnect, emit: socketEmit } = useSocket(socketUrl);
   const dispatch = useDispatch();
   const { roomId, room, code, language, chatMessages, participants, status, winner, submissionResult } = useSelector(state => state.game);
   const currentUser = useSelector(state => state.auth.user);
@@ -155,8 +156,8 @@ const MultiplayerGamePage = () => {
       const res = await axiosClient.post('/api/rooms/create', { problemId: selectedProblemId, maxParticipants, timeLimit });
       dispatch(setRoomInfo(res.data));
       dispatch(updateCode(res.data.problem?.startCode?.find(s => s.language === 'javascript')?.initialCode || '// Write your code here\n'));
-      // Wait a tick for socket to connect before emitting
-      setTimeout(() => socket?.emit('join-room', res.data.roomId), 100);
+      // Use socketEmit (ref-based) to avoid stale closure
+      setTimeout(() => socketEmit('join-room', res.data.roomId), 100);
       setView('room');
     } catch (err) { toast.error(err.response?.data?.error || 'Failed to create room'); }
     finally { setCreateLoading(false); }
@@ -171,7 +172,7 @@ const MultiplayerGamePage = () => {
       const res = await axiosClient.post(`/api/rooms/${roomCode}/join`);
       dispatch(setRoomInfo(res.data));
       dispatch(updateCode(res.data.problem?.startCode?.find(s => s.language === 'javascript')?.initialCode || '// Write your code here\n'));
-      setTimeout(() => socket?.emit('join-room', res.data.roomId), 100);
+      setTimeout(() => socketEmit('join-room', res.data.roomId), 100);
       setView('room');
     } catch (err) { toast.error(err.response?.data?.error || 'Failed to join room'); }
     finally { setJoinLoading(false); }
@@ -179,7 +180,7 @@ const MultiplayerGamePage = () => {
 
   const handleLeaveRoom = async () => {
     if (roomId) {
-      try { await axiosClient.post(`/api/rooms/${roomId}/leave`); socket?.emit('leave-room', roomId); } catch { }
+      try { await axiosClient.post(`/api/rooms/${roomId}/leave`); socketEmit('leave-room', roomId); } catch { }
     }
     disconnect(); // Disconnect when leaving the room
     dispatch(resetGame());

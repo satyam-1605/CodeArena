@@ -3,7 +3,7 @@ const express = require('express');
 const  authRouter = express.Router();
 const {register, login, logout,adminRegister,deleteProfile,forgotPassword,resetPassword}= require("../controllers/userAuthent")
 const userMiddleware=require('../middleware/userMiddleware')
-const adminMiddleware= require('../middleware/adminMidddleware')
+const adminMiddleware= require('../middleware/adminMiddleware')
 const passport = require('passport');
 const jwt = require('jsonwebtoken');
 
