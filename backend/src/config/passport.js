@@ -55,6 +55,7 @@ passport.use(
           authProvider: "google",
           avatar: profile.photos?.[0]?.value,
           role: "user",
+          isVerified: true, // OAuth emails are pre-verified
         });
 
         return done(null, user);
@@ -105,6 +106,7 @@ passport.use(
           authProvider: "github",
           avatar: profile.photos?.[0]?.value,
           role: "user",
+          isVerified: true, // OAuth emails are pre-verified
         });
 
         return done(null, user);

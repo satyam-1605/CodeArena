@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Eye, EyeOff, Mail, Lock, User, Code2, ArrowRight } from "lucide-react";
 import githubLogo from '../assets/github.svg';
 import googleLogo from '../assets/google.svg';
+import { API_URL } from '@/utils/axiosClient';
 
 const signupSchema = z.object({
   firstName: z.string().min(3, "Minimum 3 characters"),
@@ -35,18 +36,18 @@ function Signup() {
 
   const onSubmit = async (data) => {
     try {
-      await dispatch(registerUser(data)).unwrap();
-      toast.success("Account created successfully", { duration: 1500 });
-      navigate("/");
+      const result = await dispatch(registerUser(data)).unwrap();
+      toast.success("Check your email to verify your account!", { duration: 4000 });
+      navigate("/login", { state: { emailId: result.emailId, justRegistered: true } });
     } catch {}
   };
 
   const handleGoogleLogin = () => {
-    window.location.href = "http://localhost:3000/user/google";
+    window.location.href = `${API_URL}/user/google`;
   };
 
   const handleGithubLogin = () => {
-    window.location.href = "http://localhost:3000/user/github";
+    window.location.href = `${API_URL}/user/github`;
   };
 
   return (

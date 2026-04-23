@@ -7,19 +7,20 @@ export const registerUser = createAsyncThunk(
   'auth/register',
   async (userData, { rejectWithValue }) => {
     try {
-    const response =  await axiosClient.post('/user/register', userData);
-    return response.data.user;
-    } 
+      const response = await axiosClient.post('/user/register', userData);
+      // Registration no longer auto-logs in — returns message + emailId for verification flow
+      return response.data;
+    }
     catch (error) {
       return rejectWithValue({
-       message:
+        message:
           error?.response?.data?.message ||
           error?.response?.data ||
           error?.message ||
           'Something went wrong',
-       status: error?.response?.status || 400
-  });
-}
+        status: error?.response?.status || 400
+      });
+    }
   }
 );
 
@@ -100,10 +101,9 @@ const authSlice = createSlice({
         state.loading = true;
         state.error = null;
       })
-      .addCase(registerUser.fulfilled, (state, action) => {
+      .addCase(registerUser.fulfilled, (state) => {
         state.loading = false;
-        state.isAuthenticated = !!action.payload;
-        state.user = action.payload;
+        // No auto-login — user must verify email first
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.loading = false;

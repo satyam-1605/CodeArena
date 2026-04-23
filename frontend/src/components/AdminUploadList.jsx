@@ -593,7 +593,7 @@ function AdminUpdateList() {
         )}
       </div>
 
-      <style jsx global>{`
+      <style>{`
         .glass {
           background: rgba(255,255,255,0.03);
           backdrop-filter: blur(20px);

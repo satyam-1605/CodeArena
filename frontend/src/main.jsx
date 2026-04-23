@@ -5,8 +5,10 @@ import App from './App.jsx'
 import { BrowserRouter } from 'react-router';
 import {Provider} from "react-redux"
 import { store } from './store/store.js';
+import { initSentry } from './utils/sentry';
 
-// Disable browser's automatic scroll restoration — we handle it in ScrollToTop
+initSentry();
+
 if ('scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
 }

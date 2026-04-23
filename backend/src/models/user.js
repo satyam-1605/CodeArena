@@ -96,6 +96,13 @@ const userSchema = new Schema({
         default: []
 
     },
+    bookmarkedProblems: {
+        type: [{
+            type: Schema.Types.ObjectId,
+            ref: 'problem'
+        }],
+        default: []
+    },
     password: {
         type: String,
         required: function () {
@@ -126,6 +133,21 @@ const userSchema = new Schema({
     },
     resetPasswordExpires: {
         type: Date,
+    },
+    isVerified: {
+        type: Boolean,
+        default: false
+    },
+    verificationToken: {
+        type: String,
+        select: false,
+    },
+    verificationExpires: {
+        type: Date,
+    },
+    achievements: {
+        type: [String],
+        default: []
     },
 }, {
     timestamps: true

@@ -729,6 +729,33 @@ const getUserActivity = async (req, res) => {
 
 // ==================== EXPORTS ====================
 
+const { getAllBadges } = require('../utils/achievements');
+
+const getUserAchievements = async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const user = await User.findById(userId).select('achievements');
+        if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+        const allBadges = getAllBadges();
+        const earnedSet = new Set(user.achievements || []);
+
+        const badges = allBadges.map(b => ({
+            ...b,
+            earned: earnedSet.has(b.id)
+        }));
+
+        res.status(200).json({
+            success: true,
+            badges,
+            earnedCount: earnedSet.size,
+            totalCount: allBadges.length
+        });
+    } catch (err) {
+        res.status(500).json({ success: false, message: 'Internal server error' });
+    }
+};
+
 module.exports = {
     getMyProfile,
     updateProfile,
@@ -736,5 +763,6 @@ module.exports = {
     getUserStats,
     getUserSubmissions,
     getSolvedProblems,
-    getUserActivity
+    getUserActivity,
+    getUserAchievements
 };

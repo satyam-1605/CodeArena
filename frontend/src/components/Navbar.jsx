@@ -21,10 +21,11 @@ const Navbar = () => {
 
     const navLinks = [
         { name: 'Home', path: '/home' },
-        { name: 'Visualizer', path: '/visualizer' },
-        { name: 'Multiplayer', path: '/multiplayer' },
-        { name: 'AI Interview', path: '/interview' },
+        { name: 'Leaderboard', path: '/leaderboard' },
         { name: 'Contests', path: '/contests' },
+        { name: 'Multiplayer', path: '/multiplayer' },
+        { name: 'Visualizer', path: '/visualizer' },
+        { name: 'AI Interview', path: '/interview' },
     ];
 
     const isActive = (path) => {

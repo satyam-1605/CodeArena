@@ -14,17 +14,11 @@ export const useSpeechRecognition = () => {
             recog.lang = 'en-US';
 
             recog.onresult = (event) => {
-                // Only append final results to prevent duplication
                 let currentTranscript = '';
                 for (let i = event.resultIndex; i < event.results.length; i++) {
-                    const result = event.results[i];
-                    if (result.isFinal) {
-                        currentTranscript += result[0].transcript + ' ';
-                    }
+                    currentTranscript += event.results[i][0].transcript;
                 }
-                if (currentTranscript) {
-                    setTranscript(prev => prev + currentTranscript);
-                }
+                setTranscript(currentTranscript);
             };
 
             recog.onerror = (event) => {
@@ -34,13 +28,13 @@ export const useSpeechRecognition = () => {
             recog.onend = () => {
                 setIsListening(false);
             };
-        } else {
-            console.error("Speech recognition not supported in this browser.");
+
+            setRecognition(recog);
         }
     }, []);
 
     const startListening = useCallback(() => {
-        if (recognition && recognition.state !== 'running') {
+        if (recognition) {
             setTranscript('');
             recognition.start();
             setIsListening(true);
@@ -52,6 +46,13 @@ export const useSpeechRecognition = () => {
             recognition.stop();
             setIsListening(false);
         }
+    }, [recognition]);
+
+    const resetTranscript = useCallback(() => {
+        setTranscript('');
+    }, []);
+
+    // Cleanup on unmount
     useEffect(() => {
         return () => {
             if (recognition) {
@@ -62,8 +63,6 @@ export const useSpeechRecognition = () => {
             }
         };
     }, [recognition]);
-        setTranscript('');
-    }, []);
 
     return { transcript, isListening, startListening, stopListening, resetTranscript, supported: !!recognition };
 };

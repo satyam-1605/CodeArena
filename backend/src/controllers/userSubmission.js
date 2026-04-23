@@ -2,6 +2,8 @@ const Problem = require("../models/problem")
 const Submission= require("../models/submission")
 const User = require("../models/user");
 const {getLanguageById,submitBatch,submitToken}= require("../utils/ProblemUtility")
+const { recordDailySolve } = require("./dailyController");
+const { checkAchievements } = require("../utils/achievements");
 
 
 
@@ -92,11 +94,18 @@ const SubmitCode = async (req,res)=>{
     //   req.result.problemSolved.push(problemId)
     //   await req.result.save();
     //  }
+    let newAchievements = [];
+    let dailyBonus = false;
+
     if (status === "accepted") {
       await User.findByIdAndUpdate(
         userId,
         { $addToSet: { problemSolved: problemId } }
       );
+      // Check if it's today's daily problem
+      dailyBonus = await recordDailySolve(userId, problemId);
+      // Check for new achievements
+      newAchievements = await checkAchievements(userId);
     }
        
      const accepted = (status == 'accepted')
@@ -105,7 +114,9 @@ const SubmitCode = async (req,res)=>{
       totalTestCases: submittedResult.testCasesTotal,
       passedTestCases: testCasesPassed,
       runtime,
-      memory
+      memory,
+      dailyBonus,
+      newAchievements
     });
 
 
@@ -198,4 +209,37 @@ const runCode = async (req,res)=>{
 
 
 
-module.exports={SubmitCode,runCode};
+const runCustom = async (req, res) => {
+  try {
+    let { code, language, input } = req.body;
+    if (!code || !language) return res.status(400).send("Missing code or language");
+
+    if (language === 'cpp') language = 'c++';
+    const languageId = getLanguageById(language);
+
+    const submissions = [{
+      source_code: code,
+      language_id: languageId,
+      stdin: input || ''
+    }];
+
+    const submitResult = await submitBatch(submissions);
+    const resultToken = submitResult.map(v => v.token);
+    const testResult = await submitToken(resultToken);
+    const t = testResult[0];
+
+    res.status(200).json({
+      success: t.status_id === 3,
+      stdout: t.stdout || '',
+      stderr: t.stderr || '',
+      compile_output: t.compile_output || '',
+      status: t.status?.description || 'Unknown',
+      runtime: parseFloat(t.time) || 0,
+      memory: t.memory || 0
+    });
+  } catch (err) {
+    res.status(500).send("Internal Server Error: " + err.message);
+  }
+};
+
+module.exports={SubmitCode,runCode,runCustom};

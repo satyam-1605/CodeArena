@@ -1,10 +1,14 @@
 # Dependencies
 node_modules/
+jspm_packages/
 
 # Environment variables
 .env
 .env.local
+.env.*.local
+.env.development
 .env.production
+.env.test
 
 # Logs
 logs/
@@ -12,16 +16,48 @@ logs/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
 
-# Build output (if any)
+# Build output
 dist/
 build/
+out/
+
+# Test output
+coverage/
+.nyc_output/
+test-results/
+junit.xml
+
+# Caches
+.cache/
+.npm/
+.eslintcache
+.parcel-cache/
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Uploaded files (served at runtime, not checked in)
+uploads/
+tmp/
+temp/
 
 # OS files
 .DS_Store
 Thumbs.db
+ehthumbs.db
+Desktop.ini
 
-# IDE
+# IDE / editor
 .vscode/
 .idea/
+*.swp
+*.swo
+*~
 
+# Optional: seeded fixtures that shouldn't ship
+seed/*.local.*

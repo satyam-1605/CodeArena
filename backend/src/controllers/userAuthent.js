@@ -19,29 +19,100 @@ const register= async (req,res)=>{
 
       req.body.password = await bcrypt.hash(password,10);
       req.body.role='user'
-       
+
+      // Generate email verification token
+      const verificationRaw = crypto.randomBytes(32).toString('hex');
+      const verificationHash = crypto.createHash('sha256').update(verificationRaw).digest('hex');
+      req.body.verificationToken = verificationHash;
+      req.body.verificationExpires = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
+      req.body.isVerified = false;
+
       const user= await User.create(req.body)
-      const token =jwt.sign({_id:user._id , emailId:emailId,role:'user'},process.env.JWT_KEY,{expiresIn: 60*60});
 
-      const reply ={
-       firstName : user.firstName,
-          emailId : user.emailId,
-              _id : user._id,
-            role : user.role
+      // Send verification email
+      const verifyLink = `${process.env.FRONTEND_URL}/verify-email/${verificationRaw}`;
+      try {
+        await sendEmail({
+          to: user.emailId,
+          subject: 'Verify your CodeArena account',
+          html: `
+            <div style="font-family: Arial, sans-serif; padding: 20px;">
+              <h2 style="color: #6366f1;">Welcome to CodeArena, ${firstName}!</h2>
+              <p>Please verify your email address to activate your account.</p>
+              <p><a href="${verifyLink}" style="display:inline-block;padding:12px 24px;background:#6366f1;color:white;text-decoration:none;border-radius:8px;margin:16px 0;">Verify Email</a></p>
+              <p style="color:#666;font-size:12px;">Or copy this link: ${verifyLink}</p>
+              <p style="color:#999;font-size:12px;">This link expires in 24 hours. If you didn't create an account, ignore this email.</p>
+            </div>
+          `
+        });
+      } catch (emailErr) {
+        console.error('Failed to send verification email:', emailErr);
+      }
 
-       }
-      res.cookie('token',token,{maxAge:60*60*1000, httpOnly:true, sameSite:'lax'});
       res.status(201).json({
-        user:reply,
-        message:"Registered Successfully"
-       })
-    
-    
+        message: "Registered successfully. Please check your email to verify your account before logging in.",
+        emailId: user.emailId
+      })
     }
     catch(err){
         res.status(400).send("Error:"+err);
     }
 }
+
+const verifyEmail = async (req, res) => {
+  try {
+    const { token } = req.params;
+    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+
+    const user = await User.findOne({
+      verificationToken: hashedToken,
+      verificationExpires: { $gt: Date.now() }
+    }).select('+verificationToken');
+
+    if (!user) {
+      return res.status(400).json({ message: 'Invalid or expired verification link' });
+    }
+
+    user.isVerified = true;
+    user.verificationToken = undefined;
+    user.verificationExpires = undefined;
+    await user.save();
+
+    res.status(200).json({ message: 'Email verified successfully' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Verification failed' });
+  }
+};
+
+const resendVerification = async (req, res) => {
+  try {
+    const { emailId } = req.body;
+    const user = await User.findOne({ emailId });
+
+    // Don't reveal if user exists
+    if (!user || user.isVerified) {
+      return res.status(200).json({ message: 'If an unverified account exists, a new verification email was sent.' });
+    }
+
+    const verificationRaw = crypto.randomBytes(32).toString('hex');
+    const verificationHash = crypto.createHash('sha256').update(verificationRaw).digest('hex');
+    user.verificationToken = verificationHash;
+    user.verificationExpires = Date.now() + 24 * 60 * 60 * 1000;
+    await user.save();
+
+    const verifyLink = `${process.env.FRONTEND_URL}/verify-email/${verificationRaw}`;
+    await sendEmail({
+      to: user.emailId,
+      subject: 'Verify your CodeArena account',
+      html: `<p>Click to verify: <a href="${verifyLink}">${verifyLink}</a></p><p>Expires in 24 hours.</p>`
+    });
+
+    res.status(200).json({ message: 'Verification email sent.' });
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to send email' });
+  }
+};
 
 const login = async (req,res)=>{
     try{
@@ -60,12 +131,20 @@ const login = async (req,res)=>{
         if (!user || !user.password) {
          return res.status(401).json({ message: "Invalid Credentials" });
        }
-       
-      
+
        const match= await bcrypt.compare(password,user.password)
-      
+
        if(!match)
         throw new Error("Invalid Credentials");
+
+       // Block login if email not verified (only for local accounts)
+       if (user.authProvider?.includes('local') && !user.isVerified) {
+         return res.status(403).json({
+           message: "Please verify your email before logging in.",
+           needsVerification: true,
+           emailId: user.emailId
+         });
+       }
 
 
        const reply= {
@@ -76,8 +155,8 @@ const login = async (req,res)=>{
 
        }
 
-       const token =jwt.sign({_id:user._id , emailId:emailId,role:user.role},process.env.JWT_KEY,{expiresIn: 60*60});
-       res.cookie('token',token,{maxAge:60*60*1000, httpOnly:true, sameSite:'lax'});
+       const token =jwt.sign({_id:user._id , emailId:emailId,role:user.role},process.env.JWT_KEY,{expiresIn: 7*60*60});
+       res.cookie('token',token,{maxAge:7*60*60*1000, httpOnly:true, sameSite:'lax'});
 
        res.status(201).json({
         user:reply,
@@ -122,8 +201,8 @@ const adminRegister = async(req,res)=>{
     
        
       const user= await User.create(req.body)
-      const token =jwt.sign({_id:user._id , emailId:emailId, role:user.role},process.env.JWT_KEY,{expiresIn: 60*60});
-      res.cookie('token',token,{maxAge:60*60*1000, httpOnly:true, sameSite:'lax'});
+      const token =jwt.sign({_id:user._id , emailId:emailId, role:user.role},process.env.JWT_KEY,{expiresIn: 7*60*60});
+      res.cookie('token',token,{maxAge:7*60*60*1000, httpOnly:true, sameSite:'lax'});
       res.status(201).send("User Registered Successfully")
     
     
@@ -229,4 +308,4 @@ const forgotPassword = async (req, res) => {
 };
 
 
-module.exports= {register, login, logout,adminRegister,deleteProfile,forgotPassword,resetPassword};
+module.exports= {register, login, logout,adminRegister,deleteProfile,forgotPassword,resetPassword,verifyEmail,resendVerification};

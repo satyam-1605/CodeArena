@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner";
 import githubLogo from '../assets/github.svg';
 import googleLogo from '../assets/google.svg';
+import { API_URL } from '@/utils/axiosClient';
 
 const loginSchema = z.object({
   emailId: z.string().email("Invalid Email"),
@@ -41,11 +42,11 @@ function Login() {
   };
 
   const handleGoogleLogin = () => {
-    window.location.href = "http://localhost:3000/user/google";
+    window.location.href = `${API_URL}/user/google`;
   };
 
   const handleGithubLogin = () => {
-    window.location.href = "http://localhost:3000/user/github";
+    window.location.href = `${API_URL}/user/github`;
   };
 
   return (

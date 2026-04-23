@@ -256,6 +256,43 @@ const submittedProblem = async(req,res)=>{
 
 
 
-module.exports = {createProblem,updateProblem,deleteProblem,getProblemById,getAllProblem,solvedAllProblembyUser,submittedProblem};
+const toggleBookmark = async (req, res) => {
+  try {
+    const userId = req.result._id;
+    const { problemId } = req.params;
+
+    const problem = await Problem.findById(problemId).select('_id');
+    if (!problem) return res.status(404).json({ message: 'Problem not found' });
+
+    const user = await User.findById(userId);
+    const has = user.bookmarkedProblems?.some(id => id.toString() === problemId);
+
+    if (has) {
+      user.bookmarkedProblems = user.bookmarkedProblems.filter(id => id.toString() !== problemId);
+    } else {
+      user.bookmarkedProblems = [...(user.bookmarkedProblems || []), problemId];
+    }
+    await user.save();
+
+    res.status(200).json({ bookmarked: !has, count: user.bookmarkedProblems.length });
+  } catch (err) {
+    res.status(500).send('Error: ' + err.message);
+  }
+};
+
+const getBookmarkedProblems = async (req, res) => {
+  try {
+    const userId = req.result._id;
+    const user = await User.findById(userId).populate({
+      path: 'bookmarkedProblems',
+      select: '_id title difficulty tags'
+    });
+    res.status(200).send(user.bookmarkedProblems || []);
+  } catch (err) {
+    res.status(500).send('Error: ' + err.message);
+  }
+};
+
+module.exports = {createProblem,updateProblem,deleteProblem,getProblemById,getAllProblem,solvedAllProblembyUser,submittedProblem,toggleBookmark,getBookmarkedProblems};
 
 

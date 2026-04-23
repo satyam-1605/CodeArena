@@ -1,0 +1,27 @@
+# Root-level ignores (see backend/.gitignore and frontend/.gitignore for per-app rules)
+
+# Claude Code workspace
+.claude/
+
+# OS files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.*
+
+# Dependencies (in case anyone installs at the root)
+node_modules/
+
+# Logs
+*.log

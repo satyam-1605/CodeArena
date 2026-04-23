@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Edit, Trash2, Video, Shield, Home, Settings, Zap, Code2, Trophy } from "lucide-react";
+import { Plus, Edit, Trash2, Video, Shield, Home, Settings, Zap, Code2, Trophy, Calendar } from "lucide-react";
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 
@@ -28,6 +28,11 @@ const adminOptions = [
     id: 'contests', title: 'Contest Management',
     description: 'Create, edit, and manage coding competitions',
     icon: Trophy, color: '#f59e0b', route: '/admin/contests', badge: 'Compete'
+  },
+  {
+    id: 'daily', title: 'Daily Problem',
+    description: 'Schedule problems of the day to drive engagement',
+    icon: Calendar, color: '#ec4899', route: '/admin/daily', badge: 'Daily'
   }
 ];
 
@@ -90,12 +95,9 @@ function Admin() {
           </div>
           <h3 className="text-lg font-bold text-[#f0f0f5] mb-2">Quick Actions</h3>
           <p className="text-sm text-[#555566] mb-5 max-w-md mx-auto">Navigate back to the main platform or adjust settings.</p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link to="/" className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-[#f0f0f5] glass transition-all hover:bg-white/[0.06]">
-              <Home size={16} /> Main Platform
-            </Link>
+          <div className="flex justify-center">
             <Link to="/home" className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-[#f0f0f5] glass transition-all hover:bg-white/[0.06]">
-              <Code2 size={16} /> Problems
+              <Code2 size={16} /> Go to Problems
             </Link>
           </div>
         </div>

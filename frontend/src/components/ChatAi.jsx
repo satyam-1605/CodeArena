@@ -3,10 +3,9 @@ import { useForm } from "react-hook-form";
 import axiosClient from "../utils/axiosClient";
 import { Send, Bot, User, Loader2 } from "lucide-react";
 
-function ChatAi({ problem }) {
-  const [messages, setMessages] = useState([
-    { role: "model", parts: [{ text: "Hi! Ask me anything about this problem. I can help with hints, approaches, complexity analysis, and more." }] }
-  ]);
+const DEFAULT_MESSAGE = { role: "model", parts: [{ text: "Hi! Ask me anything about this problem. I can help with hints, approaches, complexity analysis, and more." }] };
+
+function ChatAi({ problem, messages, setMessages }) {
   const [loading, setLoading] = useState(false);
   const { register, handleSubmit, reset, formState: { errors } } = useForm();
   const messagesEndRef = useRef(null);
@@ -101,3 +100,4 @@ function ChatAi({ problem }) {
 }
 
 export default ChatAi;
+export { DEFAULT_MESSAGE };

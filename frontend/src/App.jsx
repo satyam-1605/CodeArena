@@ -1,29 +1,43 @@
 import { Routes, Route, Navigate, useLocation } from "react-router";
-import Login from "./Pages/Login"
-import Signup from "./Pages/Signup";
-import Homepage from "./Pages/Homepage";
+import { lazy, Suspense, useEffect } from "react";
 import { useDispatch, useSelector } from 'react-redux';
 import { checkAuth } from "./authSlice";
-import { useEffect } from "react";
-import Admin from "./Pages/Admin"
-import ProblemPage from "./Pages/ProblemPage"
-import AdminPanel from "./components/AdminPanel";
-import AdminDelete from "./components/AdminDelete"
-import AdminUpload from "./components/AdminUpload"
-import AdminVideo from "./components/AdminVideo";
-import AdminUpdate from "./components/AdminUpdate";
 import { Spinner } from "@/components/ui/spinner";
-import ForgotPassword from "./Pages/ForgetPassword";
-import ResetPassword from "./Pages/ResetPassword";
 import { Toaster } from "sonner";
-import ProfilePage from "./Pages/ProfilePage";
-import AdminUpdateList from "./components/AdminUploadList";
+import ErrorBoundary from "./components/ErrorBoundary";
+
+// Eager-load auth pages (small, commonly hit)
+import Login from "./Pages/Login";
+import Signup from "./Pages/Signup";
 import LandingPage from "./Pages/LandingPage";
-import ContestPage from "./Pages/ContestPage";
-import AIInterviewerPage from "./Pages/AIInterviewerPage";
-import DSAVisualizerPage from "./Pages/DSAVisualizerPage";
-import MultiplayerGamePage from "./Pages/MultiplayerGamePage";
-import AdminContests from "./Pages/AdminContests";
+
+// Lazy-load everything else — split into separate chunks
+const Homepage = lazy(() => import("./Pages/Homepage"));
+const Admin = lazy(() => import("./Pages/Admin"));
+const ProblemPage = lazy(() => import("./Pages/ProblemPage"));
+const AdminPanel = lazy(() => import("./components/AdminPanel"));
+const AdminDelete = lazy(() => import("./components/AdminDelete"));
+const AdminUpload = lazy(() => import("./components/AdminUpload"));
+const AdminVideo = lazy(() => import("./components/AdminVideo"));
+const AdminUpdate = lazy(() => import("./components/AdminUpdate"));
+const AdminUpdateList = lazy(() => import("./components/AdminUploadList"));
+const AdminContests = lazy(() => import("./Pages/AdminContests"));
+const ForgotPassword = lazy(() => import("./Pages/ForgetPassword"));
+const ResetPassword = lazy(() => import("./Pages/ResetPassword"));
+const VerifyEmail = lazy(() => import("./Pages/VerifyEmail"));
+const ProfilePage = lazy(() => import("./Pages/ProfilePage"));
+const ContestPage = lazy(() => import("./Pages/ContestPage"));
+const AIInterviewerPage = lazy(() => import("./Pages/AIInterviewerPage"));
+const DSAVisualizerPage = lazy(() => import("./Pages/DSAVisualizerPage"));
+const MultiplayerGamePage = lazy(() => import("./Pages/MultiplayerGamePage"));
+const LeaderboardPage = lazy(() => import("./Pages/LeaderboardPage"));
+const AdminDailyPage = lazy(() => import("./Pages/AdminDaily"));
+
+const PageLoader = () => (
+  <div className="min-h-screen flex items-center justify-center" style={{ background: '#0a0a0f' }}>
+    <Spinner size="lg" />
+  </div>
+);
 
 
 
@@ -68,6 +82,8 @@ function App() {
         </div>
       ) : (
 
+        <ErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route
             path="/"
@@ -157,9 +173,10 @@ function App() {
                 : <Navigate to="/" />
             }
           />
-          <Route path="/problem/:problemId" element={<ProblemPage />} />
+          <Route path="/problem/:problemId" element={isAuthenticated ? <ProblemPage /> : <Navigate to="/login" />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password/:token" element={<ResetPassword />} />
+          <Route path="/verify-email/:token" element={<VerifyEmail />} />
           <Route path="/profile/:userId" element={<ProfilePage />} />
 
           {/* New Features Routes */}
@@ -168,7 +185,18 @@ function App() {
           <Route path="/interview" element={isAuthenticated ? <AIInterviewerPage /> : <Navigate to="/signup" />} />
           <Route path="/visualizer" element={isAuthenticated ? <DSAVisualizerPage /> : <Navigate to="/signup" />} />
           <Route path="/multiplayer" element={isAuthenticated ? <MultiplayerGamePage /> : <Navigate to="/signup" />} />
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
+          <Route
+            path="/admin/daily"
+            element={
+              isAuthenticated && user?.role === "admin"
+                ? <AdminDailyPage />
+                : <Navigate to="/" />
+            }
+          />
         </Routes>
+        </Suspense>
+        </ErrorBoundary>
       )}
     </>
   );
